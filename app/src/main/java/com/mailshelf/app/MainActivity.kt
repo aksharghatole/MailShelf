@@ -185,7 +185,7 @@ private fun Shelf(vault: Vault) {
                 if (filtered.isEmpty()) item { Text(InboxLogic.emptyMessage(unreadOnly, query), modifier = Modifier.padding(16.dp)) }
                 items(filtered, key = { it.key }) { m ->
                     ListItem(
-                        headlineContent = { Text((if (m.unread) "• " else "") + m.subject, maxLines = 2) },
+                        headlineContent = { Text(InboxLogic.displaySubject(m), maxLines = 2) },
                         supportingContent = { Text(m.sender + "\n" + (accounts.find { it.email == m.email }?.label ?: m.email), maxLines = 3) },
                         trailingContent = { Text(if (m.time > 0) DateFormat.getDateInstance(DateFormat.SHORT).format(Date(m.time)) else "") },
                         modifier = Modifier.fillMaxWidth().then(Modifier.clickable { openMessage(m) })
