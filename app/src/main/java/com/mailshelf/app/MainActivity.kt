@@ -146,7 +146,7 @@ private fun Shelf(vault: Vault) {
             LazyColumn(Modifier.weight(1f)) {
                 if (filtered.isEmpty()) item {
                     Text(
-                        if (unreadOnly) "No unread recent messages." else "No recent messages to display.",
+                        InboxLogic.emptyMessage(unreadOnly, query),
                         modifier = Modifier.padding(16.dp)
                     )
                 }
