@@ -50,6 +50,14 @@ class InboxLogicTest {
         assertEquals(first.key, first.copy(unread = false).key)
     }
 
+    @Test fun emptyStateReflectsUnreadAndSearchFilters() {
+        assertEquals("No recent messages to display.", InboxLogic.emptyMessage(false, ""))
+        assertEquals("No recent messages match your search.", InboxLogic.emptyMessage(false, "invoice"))
+        assertEquals("No unread recent messages.", InboxLogic.emptyMessage(true, ""))
+        assertEquals("No unread messages match your search.", InboxLogic.emptyMessage(true, "invoice"))
+        assertEquals("No recent messages to display.", InboxLogic.emptyMessage(false, "   "))
+    }
+
     @Test fun unreadOnlyCombinesWithAccountAndSearch() {
         assertEquals(listOf(first), InboxLogic.filter(messages, null, "", unreadOnly = true))
         assertEquals(listOf(first), InboxLogic.filter(messages, first.email, "verification", unreadOnly = true))
