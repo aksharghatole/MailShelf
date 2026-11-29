@@ -2,14 +2,22 @@ package com.mailshelf.app
 
 /** Pure inbox operations: no credentials, Android APIs or network access. */
 internal object InboxLogic {
-    fun filter(messages: List<MailItem>, account: String?, query: String): List<MailItem> {
+    fun filter(messages: List<MailItem>, account: String?, query: String, unreadOnly: Boolean = false): List<MailItem> {
         val needle = query.trim()
         return messages.filter { item ->
             (account == null || item.email == account) &&
+                (!unreadOnly || item.unread) &&
                 (item.sender.contains(needle, ignoreCase = true) ||
                     item.subject.contains(needle, ignoreCase = true) ||
                     item.email.contains(needle, ignoreCase = true))
         }
+    }
+
+    fun emptyMessage(unreadOnly: Boolean, query: String): String = when {
+        unreadOnly && query.isNotBlank() -> "No unread messages match your search."
+        unreadOnly -> "No unread recent messages."
+        query.isNotBlank() -> "No recent messages match your search."
+        else -> "No recent messages to display."
     }
 
     const val PAGE_SIZE = 20
