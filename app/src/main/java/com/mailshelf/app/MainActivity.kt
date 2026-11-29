@@ -140,7 +140,7 @@ private fun Shelf(vault: Vault) {
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(status, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
-            val filtered = remember(messages, selected, query) {
+            val filtered = remember(messages, selected, query, unreadOnly) {
                 InboxLogic.filter(messages, selected, query, unreadOnly)
             }
             LazyColumn(Modifier.weight(1f)) {
