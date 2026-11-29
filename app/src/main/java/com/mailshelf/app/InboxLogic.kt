@@ -13,6 +13,13 @@ internal object InboxLogic {
         }
     }
 
+    fun emptyMessage(unreadOnly: Boolean, query: String): String = when {
+        unreadOnly && query.isNotBlank() -> "No unread messages match your search."
+        unreadOnly -> "No unread recent messages."
+        query.isNotBlank() -> "No recent messages match your search."
+        else -> "No recent messages to display."
+    }
+
     /** IMAP message sequence numbers are one-based. */
     fun recentRange(count: Int, limit: Int = 20): IntRange {
         require(count >= 0)
