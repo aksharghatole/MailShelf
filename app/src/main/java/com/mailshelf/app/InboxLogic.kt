@@ -13,8 +13,8 @@ internal object InboxLogic {
         }
     }
 
-    fun displaySubject(item: MailItem): String =
-        (if (item.unread) "Unread · " else "") + item.subject
+    fun displaySubject(item: MailItem, stale: Boolean = false): String =
+        (if (stale) "Stale · " else "") + (if (item.unread) "Unread · " else "") + item.subject
 
     fun accountFailureSummary(failedAccounts: List<String>): String {
         if (failedAccounts.isEmpty()) return ""
