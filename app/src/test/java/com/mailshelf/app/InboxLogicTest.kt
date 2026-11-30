@@ -8,6 +8,13 @@ class InboxLogicTest {
     private val second = MailItem("two@example.com", 1, 10, "Bob", "Invoice", 10, false)
     private val messages = listOf(first, second)
 
+    @Test fun unreadStateIsExplicitInSubjectLabel() {
+        val unread = MailItem("a@example.com", 1, 1, "Sender", "Notice", 1, true)
+        val read = unread.copy(unread = false)
+        assertEquals("Unread · Notice", InboxLogic.displaySubject(unread))
+        assertEquals("Notice", InboxLogic.displaySubject(read))
+    }
+
     @Test fun blankSearchPreservesOrder() {
         assertEquals(messages, InboxLogic.filter(messages, null, "   "))
     }

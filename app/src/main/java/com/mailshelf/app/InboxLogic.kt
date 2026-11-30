@@ -13,6 +13,9 @@ internal object InboxLogic {
         }
     }
 
+    fun displaySubject(item: MailItem): String =
+        (if (item.unread) "Unread · " else "") + item.subject
+
     fun emptyMessage(unreadOnly: Boolean, query: String): String = when {
         unreadOnly && query.isNotBlank() -> "No unread messages match your search."
         unreadOnly -> "No unread recent messages."
