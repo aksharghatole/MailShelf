@@ -20,6 +20,25 @@ class InboxHistoryTest {
         assertEquals(listOf(current, other, old), InboxLogic.merge(listOf(current, other), listOf(old, current.copy(unread = false))))
     }
 
+    @Test fun refreshRetainsFailedAccountButReplacesSuccessfulAccountsIncludingEmpty() {
+        val failedOld = mail(10, email = "failed@example.com")
+        val refreshedOld = mail(20, email = "refreshed@example.com")
+        val untouched = mail(30, email = "untouched@example.com")
+        val newMessage = mail(21, email = "refreshed@example.com")
+
+        val merged = InboxLogic.mergeRefresh(
+            listOf(failedOld, refreshedOld, untouched),
+            mapOf(
+                "failed@example.com" to null,
+                "refreshed@example.com" to listOf(newMessage),
+                "empty@example.com" to emptyList(),
+            ),
+        )
+
+        assertEquals(listOf(untouched, newMessage, failedOld), merged)
+        assertFalse(merged.any { it.email == "refreshed@example.com" && it.uid == refreshedOld.uid })
+    }
+
     @Test fun historyCapacityIsBoundedPerAccount() {
         val email = "a@example.com"
         assertEquals(20, InboxLogic.remainingCapacity(emptyList(), email))

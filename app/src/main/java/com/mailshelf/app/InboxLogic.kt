@@ -43,6 +43,15 @@ internal object InboxLogic {
     fun merge(existing: List<MailItem>, older: List<MailItem>): List<MailItem> =
         (existing + older).distinctBy { it.key }.sortedByDescending { it.time }
 
+    /** Replace only accounts that refreshed successfully; null means keep their stale headers. */
+    fun mergeRefresh(existing: List<MailItem>, outcomes: Map<String, List<MailItem>?>): List<MailItem> {
+        val retained = existing.filter { item ->
+            outcomes[item.email] == null
+        }
+        val refreshed = outcomes.values.filterNotNull().flatten()
+        return (retained + refreshed).distinctBy { it.key }.sortedByDescending { it.time }
+    }
+
     /** IMAP message sequence numbers are one-based. */
     fun recentRange(count: Int, limit: Int = PAGE_SIZE): IntRange {
         require(count >= 0)

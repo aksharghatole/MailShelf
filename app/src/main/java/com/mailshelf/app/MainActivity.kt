@@ -72,7 +72,6 @@ private fun Shelf(vault: Vault) {
         scope.launch {
             val failedAccounts = mutableListOf<String>()
             var completed = 0
-            val result = mutableListOf<MailItem>()
             try {
                 for (batch in snapshot.chunked(4)) {
                     val outcomes = coroutineScope {
@@ -82,11 +81,14 @@ private fun Shelf(vault: Vault) {
                             catch (_: Exception) { null }
                         } }.awaitAll()
                     }
+                    val accountOutcomes = batch.zip(outcomes).associate { (account, outcome) ->
+                        account.email to outcome
+                    }
                     for ((account, outcome) in batch.zip(outcomes)) {
-                        if (outcome == null) failedAccounts.add(account.email) else result.addAll(outcome)
+                        if (outcome == null) failedAccounts.add(account.email)
                     }
                     completed += batch.size
-                    messages = result.sortedByDescending { it.time }
+                    messages = InboxLogic.mergeRefresh(messages, accountOutcomes)
                     status = "Refreshed $completed / ${snapshot.size} accounts${InboxLogic.accountFailureSummary(failedAccounts)}"
                 }
                 status = "${messages.size} recent messages${InboxLogic.accountFailureSummary(failedAccounts)}"
