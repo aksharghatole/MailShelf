@@ -70,7 +70,7 @@ private fun Shelf(vault: Vault) {
         busy = true
         exhausted = emptySet()
         scope.launch {
-            var failed = 0
+            val failedAccounts = mutableListOf<String>()
             var completed = 0
             val result = mutableListOf<MailItem>()
             try {
@@ -82,14 +82,14 @@ private fun Shelf(vault: Vault) {
                             catch (_: Exception) { null }
                         } }.awaitAll()
                     }
-                    for (outcome in outcomes) {
-                        if (outcome == null) failed++ else result.addAll(outcome)
+                    for ((account, outcome) in batch.zip(outcomes)) {
+                        if (outcome == null) failedAccounts.add(account.email) else result.addAll(outcome)
                     }
                     completed += batch.size
                     messages = result.sortedByDescending { it.time }
-                    status = "Refreshed $completed / ${snapshot.size} accounts; $failed failed"
+                    status = "Refreshed $completed / ${snapshot.size} accounts${InboxLogic.accountFailureSummary(failedAccounts)}"
                 }
-                status = "${messages.size} recent messages · $failed account(s) failed"
+                status = "${messages.size} recent messages${InboxLogic.accountFailureSummary(failedAccounts)}"
             } finally { busy = false }
         }
     }

@@ -8,6 +8,13 @@ class InboxLogicTest {
     private val second = MailItem("two@example.com", 1, 10, "Bob", "Invoice", 10, false)
     private val messages = listOf(first, second)
 
+    @Test fun accountFailureSummaryNamesFirstThreeAndCountsTheRest() {
+        assertEquals("", InboxLogic.accountFailureSummary(emptyList()))
+        assertEquals(" · 2 failed: a@example.com, b@example.com", InboxLogic.accountFailureSummary(listOf("a@example.com", "b@example.com")))
+        assertEquals(" · 5 failed: a@example.com, b@example.com, c@example.com and 2 more",
+            InboxLogic.accountFailureSummary(listOf("a@example.com", "b@example.com", "c@example.com", "d@example.com", "e@example.com")))
+    }
+
     @Test fun unreadStateIsExplicitInSubjectLabel() {
         val unread = MailItem("a@example.com", 1, 1, "Sender", "Notice", 1, true)
         val read = unread.copy(unread = false)

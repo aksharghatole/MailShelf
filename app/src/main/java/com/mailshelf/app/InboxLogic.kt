@@ -16,6 +16,14 @@ internal object InboxLogic {
     fun displaySubject(item: MailItem): String =
         (if (item.unread) "Unread · " else "") + item.subject
 
+    fun accountFailureSummary(failedAccounts: List<String>): String {
+        if (failedAccounts.isEmpty()) return ""
+        val shown = failedAccounts.take(3).joinToString(", ")
+        val remaining = failedAccounts.size - 3
+        val suffix = if (remaining > 0) " and $remaining more" else ""
+        return " · ${failedAccounts.size} failed: $shown$suffix"
+    }
+
     fun emptyMessage(unreadOnly: Boolean, query: String): String = when {
         unreadOnly && query.isNotBlank() -> "No unread messages match your search."
         unreadOnly -> "No unread recent messages."
