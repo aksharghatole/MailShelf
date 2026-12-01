@@ -268,15 +268,29 @@ private fun Shelf(vault: Vault) {
             dismissButton = { TextButton(enabled = !busy, onClick = { add = false }) { Text("Cancel") } })
     }
     if (manage) {
+        var accountSearch by remember { mutableStateOf("") }
+        val visibleAccounts = InboxLogic.filterAccounts(accounts, accountSearch)
         AlertDialog(onDismissRequest = { manage = false },
             title = { Text("Accounts") },
             text = {
-                LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    item { TextButton(onClick = { selected = null; manage = false }) { Text("All inboxes") } }
-                    items(accounts, key = { it.email }) { a ->
-                        ListItem(headlineContent = { Text(a.label) }, supportingContent = { Text(a.email) },
-                            trailingContent = { TextButton(onClick = { remove = a; manage = false }) { Text("Remove") } },
-                            modifier = Modifier.clickable { selected = a.email; manage = false })
+                Column(Modifier.heightIn(max = 440.dp)) {
+                    OutlinedTextField(
+                        value = accountSearch,
+                        onValueChange = { accountSearch = it },
+                        label = { Text("Search accounts") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    LazyColumn(Modifier.heightIn(max = 360.dp)) {
+                        item { TextButton(onClick = { selected = null; manage = false }) { Text("All inboxes") } }
+                        if (visibleAccounts.isEmpty()) {
+                            item { Text("No accounts match your search.", modifier = Modifier.padding(12.dp)) }
+                        }
+                        items(visibleAccounts, key = { it.email }) { a ->
+                            ListItem(headlineContent = { Text(a.label) }, supportingContent = { Text(a.email) },
+                                trailingContent = { TextButton(onClick = { remove = a; manage = false }) { Text("Remove") } },
+                                modifier = Modifier.clickable { selected = a.email; manage = false })
+                        }
                     }
                 }
             },
