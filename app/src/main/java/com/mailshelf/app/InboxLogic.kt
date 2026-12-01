@@ -2,6 +2,15 @@ package com.mailshelf.app
 
 /** Pure inbox operations: no credentials, Android APIs or network access. */
 internal object InboxLogic {
+    fun filterAccounts(accounts: List<Account>, query: String): List<Account> {
+        val needle = query.trim()
+        if (needle.isEmpty()) return accounts
+        return accounts.filter { account ->
+            account.label.contains(needle, ignoreCase = true) ||
+                account.email.contains(needle, ignoreCase = true)
+        }
+    }
+
     fun filter(messages: List<MailItem>, account: String?, query: String, unreadOnly: Boolean = false): List<MailItem> {
         val needle = query.trim()
         return messages.filter { item ->
