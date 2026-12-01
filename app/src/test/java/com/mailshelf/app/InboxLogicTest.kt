@@ -38,6 +38,15 @@ class InboxLogicTest {
         assertTrue(InboxLogic.filter(messages, "missing@example.com", "").isEmpty())
     }
 
+    @Test fun retryReplacesOnlyAttemptedAccountFailures() {
+        val previous = setOf("failed@example.com", "still-failed@example.com")
+        val afterRetry = InboxLogic.mergeFailedAccounts(
+            previous,
+            mapOf("failed@example.com" to emptyList(), "new-failure@example.com" to null)
+        )
+        assertEquals(setOf("still-failed@example.com", "new-failure@example.com"), afterRetry)
+    }
+
     @Test fun recentRangeHandlesEmptySmallAndLargeInboxes() {
         assertTrue(InboxLogic.recentRange(0).isEmpty())
         assertEquals(1..1, InboxLogic.recentRange(1))

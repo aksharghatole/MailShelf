@@ -41,6 +41,7 @@ private fun Shelf(vault: Vault) {
     var accounts by remember { mutableStateOf(emptyList<Account>()) }
     var messages by remember { mutableStateOf(emptyList<MailItem>()) }
     var staleAccounts by remember { mutableStateOf(emptySet<String>()) }
+    var failedAccounts by remember { mutableStateOf(emptySet<String>()) }
     var exhausted by remember { mutableStateOf(emptySet<String>()) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Loading accounts…") }
@@ -64,14 +65,14 @@ private fun Shelf(vault: Vault) {
         catch (_: Exception) { status = "Could not unlock local vault. Existing data has not been overwritten." }
     }
 
-    fun refresh() {
+    fun refresh(accountEmails: Set<String>? = null) {
         if (busy || !vaultReady) return
-        val snapshot = accounts
+        val snapshot = if (accountEmails == null) accounts else accounts.filter { it.email in accountEmails }
         if (snapshot.isEmpty()) { status = "Add an account first."; return }
         busy = true
-        exhausted = emptySet()
+        exhausted = if (accountEmails == null) emptySet() else exhausted - snapshot.map { it.email }.toSet()
         scope.launch {
-            val failedAccounts = mutableListOf<String>()
+            val failedInRun = mutableListOf<String>()
             var completed = 0
             try {
                 for (batch in snapshot.chunked(4)) {
@@ -86,16 +87,17 @@ private fun Shelf(vault: Vault) {
                         account.email to outcome
                     }
                     for ((account, outcome) in batch.zip(outcomes)) {
-                        if (outcome == null) failedAccounts.add(account.email)
+                        if (outcome == null) failedInRun.add(account.email)
                     }
+                    failedAccounts = InboxLogic.mergeFailedAccounts(failedAccounts, accountOutcomes)
                     val refreshedEmails = accountOutcomes.keys
                     staleAccounts = (staleAccounts - refreshedEmails) +
                         accountOutcomes.filterValues { it == null }.keys
                     completed += batch.size
                     messages = InboxLogic.mergeRefresh(messages, accountOutcomes)
-                    status = "Refreshed $completed / ${snapshot.size} accounts${InboxLogic.accountFailureSummary(failedAccounts)}"
+                    status = "Refreshed $completed / ${snapshot.size} accounts${InboxLogic.accountFailureSummary(failedInRun)}"
                 }
-                status = "${messages.size} recent messages${InboxLogic.accountFailureSummary(failedAccounts)}"
+                status = "${messages.size} recent messages${InboxLogic.accountFailureSummary(failedInRun)}"
             } finally { busy = false }
         }
     }
@@ -156,6 +158,20 @@ private fun Shelf(vault: Vault) {
                 Button(onClick = { add = true }, enabled = vaultReady && !busy) { Text("Add account") }
                 OutlinedButton(onClick = { manage = true }, enabled = vaultReady && !busy) { Text("Accounts") }
                 TextButton(onClick = { refresh() }, enabled = vaultReady && !busy) { Text("Refresh") }
+            }
+            if (selected != null || failedAccounts.isNotEmpty()) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    selected?.let { account ->
+                        TextButton(onClick = { refresh(setOf(account)) }, enabled = vaultReady && !busy) {
+                            Text("Refresh selected")
+                        }
+                    }
+                    if (failedAccounts.isNotEmpty()) {
+                        TextButton(onClick = { refresh(failedAccounts) }, enabled = vaultReady && !busy) {
+                            Text("Retry failed (${failedAccounts.size})")
+                        }
+                    }
+                }
             }
             OutlinedTextField(query, { query = it }, label = { Text("Search loaded sender or subject") },
                 modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -276,6 +292,7 @@ private fun Shelf(vault: Vault) {
                         accounts = withContext(Dispatchers.IO) { vault.remove(a.email); vault.accounts() }
                         messages = messages.filterNot { it.email == a.email }
                         staleAccounts = staleAccounts - a.email
+                        failedAccounts = failedAccounts - a.email
                         exhausted = exhausted - a.email
                         if (selected == a.email) selected = null
                         status = "Account removed."
