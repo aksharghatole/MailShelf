@@ -40,6 +40,7 @@ private fun Shelf(vault: Vault) {
     val scope = rememberCoroutineScope()
     var accounts by remember { mutableStateOf(emptyList<Account>()) }
     var messages by remember { mutableStateOf(emptyList<MailItem>()) }
+    var staleAccounts by remember { mutableStateOf(emptySet<String>()) }
     var exhausted by remember { mutableStateOf(emptySet<String>()) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Loading accounts…") }
@@ -87,6 +88,9 @@ private fun Shelf(vault: Vault) {
                     for ((account, outcome) in batch.zip(outcomes)) {
                         if (outcome == null) failedAccounts.add(account.email)
                     }
+                    val refreshedEmails = accountOutcomes.keys
+                    staleAccounts = (staleAccounts - refreshedEmails) +
+                        accountOutcomes.filterValues { it == null }.keys
                     completed += batch.size
                     messages = InboxLogic.mergeRefresh(messages, accountOutcomes)
                     status = "Refreshed $completed / ${snapshot.size} accounts${InboxLogic.accountFailureSummary(failedAccounts)}"
@@ -187,7 +191,7 @@ private fun Shelf(vault: Vault) {
                 if (filtered.isEmpty()) item { Text(InboxLogic.emptyMessage(unreadOnly, query), modifier = Modifier.padding(16.dp)) }
                 items(filtered, key = { it.key }) { m ->
                     ListItem(
-                        headlineContent = { Text(InboxLogic.displaySubject(m), maxLines = 2) },
+                        headlineContent = { Text(InboxLogic.displaySubject(m, m.email in staleAccounts), maxLines = 2) },
                         supportingContent = { Text(m.sender + "\n" + (accounts.find { it.email == m.email }?.label ?: m.email), maxLines = 3) },
                         trailingContent = { Text(if (m.time > 0) DateFormat.getDateInstance(DateFormat.SHORT).format(Date(m.time)) else "") },
                         modifier = Modifier.fillMaxWidth().then(Modifier.clickable { openMessage(m) })
@@ -271,6 +275,7 @@ private fun Shelf(vault: Vault) {
                     try {
                         accounts = withContext(Dispatchers.IO) { vault.remove(a.email); vault.accounts() }
                         messages = messages.filterNot { it.email == a.email }
+                        staleAccounts = staleAccounts - a.email
                         exhausted = exhausted - a.email
                         if (selected == a.email) selected = null
                         status = "Account removed."

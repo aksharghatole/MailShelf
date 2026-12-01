@@ -20,6 +20,15 @@ class InboxHistoryTest {
         assertEquals(listOf(current, other, old), InboxLogic.merge(listOf(current, other), listOf(old, current.copy(unread = false))))
     }
 
+    @Test fun staleHeadersAreClearlyLabeledWithoutHidingUnreadState() {
+        val unread = mail(10)
+        val read = unread.copy(unread = false)
+
+        assertEquals("Stale · Unread · Subject", InboxLogic.displaySubject(unread, stale = true))
+        assertEquals("Stale · Subject", InboxLogic.displaySubject(read, stale = true))
+        assertEquals("Unread · Subject", InboxLogic.displaySubject(unread))
+    }
+
     @Test fun refreshRetainsFailedAccountButReplacesSuccessfulAccountsIncludingEmpty() {
         val failedOld = mail(10, email = "failed@example.com")
         val refreshedOld = mail(20, email = "refreshed@example.com")
