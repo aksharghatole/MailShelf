@@ -52,6 +52,10 @@ internal object InboxLogic {
         return (retained + refreshed).distinctBy { it.key }.sortedByDescending { it.time }
     }
 
+    /** Replace failure state only for accounts included in this refresh attempt. */
+    fun mergeFailedAccounts(previous: Set<String>, outcomes: Map<String, List<MailItem>?>): Set<String> =
+        (previous - outcomes.keys) + outcomes.filterValues { it == null }.keys
+
     /** IMAP message sequence numbers are one-based. */
     fun recentRange(count: Int, limit: Int = PAGE_SIZE): IntRange {
         require(count >= 0)
