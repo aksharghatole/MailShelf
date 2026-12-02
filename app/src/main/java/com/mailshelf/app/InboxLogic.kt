@@ -14,11 +14,19 @@ internal object InboxLogic {
     fun accountCountSummary(visible: Int, total: Int): String =
         if (visible == total) "$total ${if (total == 1) "account" else "accounts"}" else "$visible of $total accounts"
 
-    fun filter(messages: List<MailItem>, account: String?, query: String, unreadOnly: Boolean = false): List<MailItem> {
+    fun filter(
+        messages: List<MailItem>,
+        account: String?,
+        query: String,
+        unreadOnly: Boolean = false,
+        staleOnly: Boolean = false,
+        staleAccounts: Set<String> = emptySet()
+    ): List<MailItem> {
         val needle = query.trim()
         return messages.filter { item ->
             (account == null || item.email == account) &&
                 (!unreadOnly || item.unread) &&
+                (!staleOnly || item.email in staleAccounts) &&
                 (item.sender.contains(needle, ignoreCase = true) ||
                     item.subject.contains(needle, ignoreCase = true) ||
                     item.email.contains(needle, ignoreCase = true))
@@ -36,7 +44,11 @@ internal object InboxLogic {
         return " · ${failedAccounts.size} failed: $shown$suffix"
     }
 
-    fun emptyMessage(unreadOnly: Boolean, query: String): String = when {
+    fun emptyMessage(unreadOnly: Boolean, query: String, staleOnly: Boolean = false): String = when {
+        staleOnly && unreadOnly && query.isNotBlank() -> "No stale unread messages match your search."
+        staleOnly && unreadOnly -> "No stale unread messages."
+        staleOnly && query.isNotBlank() -> "No stale messages match your search."
+        staleOnly -> "No stale messages to display."
         unreadOnly && query.isNotBlank() -> "No unread messages match your search."
         unreadOnly -> "No unread recent messages."
         query.isNotBlank() -> "No recent messages match your search."
