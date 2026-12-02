@@ -41,6 +41,7 @@ private fun Shelf(vault: Vault) {
     var accounts by remember { mutableStateOf(emptyList<Account>()) }
     var messages by remember { mutableStateOf(emptyList<MailItem>()) }
     var staleAccounts by remember { mutableStateOf(emptySet<String>()) }
+    var lastRefreshAt by remember { mutableStateOf(emptyMap<String, Long>()) }
     var failedAccounts by remember { mutableStateOf(emptySet<String>()) }
     var exhausted by remember { mutableStateOf(emptySet<String>()) }
     var busy by remember { mutableStateOf(false) }
@@ -88,6 +89,7 @@ private fun Shelf(vault: Vault) {
                     }
                     for ((account, outcome) in batch.zip(outcomes)) {
                         if (outcome == null) failedInRun.add(account.email)
+                        else lastRefreshAt = lastRefreshAt + (account.email to System.currentTimeMillis())
                     }
                     failedAccounts = InboxLogic.mergeFailedAccounts(failedAccounts, accountOutcomes)
                     val refreshedEmails = accountOutcomes.keys
@@ -208,7 +210,14 @@ private fun Shelf(vault: Vault) {
                 items(filtered, key = { it.key }) { m ->
                     ListItem(
                         headlineContent = { Text(InboxLogic.displaySubject(m, m.email in staleAccounts), maxLines = 2) },
-                        supportingContent = { Text(m.sender + "\n" + (accounts.find { it.email == m.email }?.label ?: m.email), maxLines = 3) },
+                        supportingContent = {
+                            val label = accounts.find { it.email == m.email }?.label ?: m.email
+                            val refreshedAt = lastRefreshAt[m.email]
+                            val refreshLabel = refreshedAt?.let {
+                                "Last refreshed " + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT, Locale.getDefault()).format(Date(it))
+                            }
+                            Text(listOfNotNull(m.sender, label, refreshLabel).joinToString("\n"), maxLines = 3)
+                        },
                         trailingContent = { Text(if (m.time > 0) DateFormat.getDateInstance(DateFormat.SHORT).format(Date(m.time)) else "") },
                         modifier = Modifier.fillMaxWidth().then(Modifier.clickable { openMessage(m) })
                     )
