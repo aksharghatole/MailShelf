@@ -13,6 +13,12 @@ class InboxLogicTest {
     }
 
 
+    @Test fun accountSearchSummaryShowsFilteredAndTotalCounts() {
+        assertEquals("12 accounts", InboxLogic.accountCountSummary(12, 12))
+        assertEquals("3 of 12 accounts", InboxLogic.accountCountSummary(3, 12))
+        assertEquals("0 of 12 accounts", InboxLogic.accountCountSummary(0, 12))
+    }
+
     private val first = MailItem("one@example.com", 1, 10, "Alice", "Verification Code", 20, true)
     private val second = MailItem("two@example.com", 1, 10, "Bob", "Invoice", 10, false)
     private val messages = listOf(first, second)
