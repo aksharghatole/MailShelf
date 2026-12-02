@@ -15,6 +15,7 @@ class InboxLogicTest {
 
     @Test fun accountSearchSummaryShowsFilteredAndTotalCounts() {
         assertEquals("12 accounts", InboxLogic.accountCountSummary(12, 12))
+        assertEquals("1 account", InboxLogic.accountCountSummary(1, 1))
         assertEquals("3 of 12 accounts", InboxLogic.accountCountSummary(3, 12))
         assertEquals("0 of 12 accounts", InboxLogic.accountCountSummary(0, 12))
     }
