@@ -281,6 +281,8 @@ private fun Shelf(vault: Vault) {
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    Text(InboxLogic.accountCountSummary(visibleAccounts.size, accounts.size),
+                        style = MaterialTheme.typography.labelSmall)
                     LazyColumn(Modifier.heightIn(max = 360.dp)) {
                         item { TextButton(onClick = { selected = null; manage = false }) { Text("All inboxes") } }
                         if (visibleAccounts.isEmpty()) {
