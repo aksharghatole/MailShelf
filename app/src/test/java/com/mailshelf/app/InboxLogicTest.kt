@@ -42,6 +42,14 @@ class InboxLogicTest {
         assertEquals(messages, InboxLogic.filter(messages, null, "   "))
     }
 
+    @Test fun staleFilterOnlyShowsHeadersFromFailedAccounts() {
+        assertEquals(
+            listOf(first),
+            InboxLogic.filter(messages, null, "", staleOnly = true, staleAccounts = setOf(first.email))
+        )
+        assertTrue(InboxLogic.filter(messages, null, "", staleOnly = true).isEmpty())
+    }
+
     @Test fun searchMatchesSenderSubjectAndAddressIgnoringCase() {
         assertEquals(listOf(first), InboxLogic.filter(messages, null, "  ALICE "))
         assertEquals(listOf(first), InboxLogic.filter(messages, null, "code"))
@@ -88,6 +96,11 @@ class InboxLogicTest {
         assertNotEquals(first.key, first.copy(uid = 2).key)
         assertEquals(first.key, first.copy(unread = false).key)
     }
+    @Test fun staleEmptyStateExplainsTheActiveFilter() {
+        assertEquals("No stale messages to display.", InboxLogic.emptyMessage(false, "", staleOnly = true))
+        assertEquals("No stale unread messages match your search.", InboxLogic.emptyMessage(true, "invoice", staleOnly = true))
+    }
+
     @Test fun emptyStateReflectsUnreadAndSearchFilters() {
         assertEquals("No recent messages to display.", InboxLogic.emptyMessage(false, ""))
         assertEquals("No recent messages match your search.", InboxLogic.emptyMessage(false, "invoice"))
