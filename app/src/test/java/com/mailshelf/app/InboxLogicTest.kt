@@ -4,6 +4,15 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class InboxLogicTest {
+    @Test fun accountSearchMatchesLabelsAndAddressesIgnoringCase() {
+        val accounts = listOf(Account("work@example.com", "Work"), Account("personal@example.com", "Personal Gmail"))
+        assertEquals(accounts, InboxLogic.filterAccounts(accounts, "  "))
+        assertEquals(listOf(accounts[0]), InboxLogic.filterAccounts(accounts, "WORK"))
+        assertEquals(listOf(accounts[1]), InboxLogic.filterAccounts(accounts, "PERSONAL@"))
+        assertTrue(InboxLogic.filterAccounts(accounts, "missing").isEmpty())
+    }
+
+
     private val first = MailItem("one@example.com", 1, 10, "Alice", "Verification Code", 20, true)
     private val second = MailItem("two@example.com", 1, 10, "Bob", "Invoice", 10, false)
     private val messages = listOf(first, second)
