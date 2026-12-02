@@ -11,6 +11,9 @@ internal object InboxLogic {
         }
     }
 
+    fun accountCountSummary(visible: Int, total: Int): String =
+        if (visible == total) "$total accounts" else "$visible of $total accounts"
+
     fun filter(messages: List<MailItem>, account: String?, query: String, unreadOnly: Boolean = false): List<MailItem> {
         val needle = query.trim()
         return messages.filter { item ->
