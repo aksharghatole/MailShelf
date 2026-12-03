@@ -125,13 +125,10 @@ class InboxLogicTest {
         assertEquals("No recent messages to display.", InboxLogic.emptyMessage(false, "   "))
     }
 
-}
-
-
-
     @Test fun groupFilterShowsOnlyAccountsAssignedToThatGroup() {
         val work = setOf(first.email)
         assertEquals(listOf(first), InboxLogic.filter(messages, null, "", includedAccounts = work))
         assertTrue(InboxLogic.filter(messages, null, "", includedAccounts = emptySet()).isEmpty())
         assertEquals(messages, InboxLogic.filter(messages, null, "", includedAccounts = null))
     }
+}
