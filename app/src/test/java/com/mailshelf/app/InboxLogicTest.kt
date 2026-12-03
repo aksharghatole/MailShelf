@@ -42,6 +42,19 @@ class InboxLogicTest {
         assertEquals(messages, InboxLogic.filter(messages, null, "   "))
     }
 
+    @Test fun accountRefreshStatusDistinguishesNeverEmptyAndStale() {
+        assertEquals("Not refreshed", InboxLogic.accountRefreshStatus("one@example.com", emptyList(), emptyMap(), emptySet()))
+        assertEquals("Refreshed · 0 messages", InboxLogic.accountRefreshStatus(
+            "one@example.com", emptyList(), mapOf("one@example.com" to 100L), emptySet()
+        ))
+        assertEquals("Refresh failed · no previous messages", InboxLogic.accountRefreshStatus(
+            "one@example.com", emptyList(), emptyMap(), setOf("one@example.com")
+        ))
+        assertEquals("Refresh failed · showing 1 retained messages", InboxLogic.accountRefreshStatus(
+            "one@example.com", listOf(first), mapOf("one@example.com" to 100L), setOf("one@example.com")
+        ))
+    }
+
     @Test fun staleFilterOnlyShowsHeadersFromFailedAccounts() {
         assertEquals(
             listOf(first),
