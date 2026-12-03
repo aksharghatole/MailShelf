@@ -64,6 +64,21 @@ class Vault(context: Context) {
         next.put(JSONObject().put("email", account.email).put("label", account.label).put("password", password))
         save(next)
     }
+    @Synchronized fun updateLabel(email: String, label: String) {
+        require(label.isNotBlank()) { "Account label cannot be blank" }
+        val old = read()
+        val next = JSONArray()
+        var found = false
+        for (i in 0 until old.length()) {
+            val j = old.getJSONObject(i)
+            if (j.getString("email") == email) {
+                next.put(JSONObject(j.toString()).put("label", label.trim()))
+                found = true
+            } else next.put(j)
+        }
+        check(found) { "Account not found" }
+        save(next)
+    }
     @Synchronized fun remove(email: String) {
         val old = read()
         val next = JSONArray()
