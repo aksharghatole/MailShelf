@@ -50,8 +50,11 @@ class InboxLogicTest {
         assertEquals("Refresh failed · no previous messages", InboxLogic.accountRefreshStatus(
             "one@example.com", emptyList(), emptyMap(), setOf("one@example.com")
         ))
-        assertEquals("Refresh failed · showing 1 retained messages", InboxLogic.accountRefreshStatus(
+        assertEquals("Refresh failed · showing 1 retained message", InboxLogic.accountRefreshStatus(
             "one@example.com", listOf(first), mapOf("one@example.com" to 100L), setOf("one@example.com")
+        ))
+        assertEquals("Refresh failed · showing 2 retained messages", InboxLogic.accountRefreshStatus(
+            "one@example.com", listOf(first, first.copy(uid = 2)), mapOf("one@example.com" to 100L), setOf("one@example.com")
         ))
     }
 

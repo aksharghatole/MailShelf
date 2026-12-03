@@ -21,8 +21,9 @@ internal object InboxLogic {
         staleAccounts: Set<String>
     ): String {
         val count = messages.count { it.email == email }
+        val retainedLabel = if (count == 1) "message" else "messages"
         return when {
-            email in staleAccounts && email in lastRefreshAt -> "Refresh failed · showing $count retained messages"
+            email in staleAccounts && email in lastRefreshAt -> "Refresh failed · showing $count retained $retainedLabel"
             email in staleAccounts -> "Refresh failed · no previous messages"
             email in lastRefreshAt -> "Refreshed · $count messages"
             else -> "Not refreshed"
