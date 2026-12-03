@@ -55,6 +55,9 @@ private fun Shelf(vault: Vault) {
     var manage by remember { mutableStateOf(false) }
     var remove by remember { mutableStateOf<Account?>(null) }
     var rename by remember { mutableStateOf<Account?>(null) }
+    var groupAccount by remember { mutableStateOf<Account?>(null) }
+    var selectedGroup by remember { mutableStateOf<String?>(null) }
+    var groupMenuExpanded by remember { mutableStateOf(false) }
     var opened by remember { mutableStateOf<MailItem?>(null) }
     var body by remember { mutableStateOf("") }
     var bodyJob by remember { mutableStateOf<Job?>(null) }
@@ -185,6 +188,25 @@ private fun Shelf(vault: Vault) {
                 Checkbox(checked = staleOnly, onCheckedChange = { staleOnly = it })
                 Text("Stale only", modifier = Modifier.clickable { staleOnly = !staleOnly })
             }
+            val groups = accounts.map { it.group }.filter { it.isNotBlank() }.distinct().sorted()
+            Box {
+                TextButton(onClick = { groupMenuExpanded = true }) {
+                    Text("Group: " + (selectedGroup ?: "All"))
+                }
+                DropdownMenu(expanded = groupMenuExpanded, onDismissRequest = { groupMenuExpanded = false }) {
+                    DropdownMenuItem(text = { Text("All groups") }, onClick = {
+                        selectedGroup = null
+                        groupMenuExpanded = false
+                    })
+                    groups.forEach { group ->
+                        DropdownMenuItem(text = { Text(group) }, onClick = {
+                            selectedGroup = group
+                            selected = null
+                            groupMenuExpanded = false
+                        })
+                    }
+                }
+            }
             TextButton(onClick = { manage = true }, enabled = !busy) {
                 Text("Showing: " + (accounts.find { it.email == selected }?.label ?: "All inboxes"))
             }
@@ -206,8 +228,11 @@ private fun Shelf(vault: Vault) {
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(status, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
-            val filtered = remember(messages, selected, query, unreadOnly, staleOnly, staleAccounts) {
-                InboxLogic.filter(messages, selected, query, unreadOnly, staleOnly, staleAccounts)
+            val includedAccounts = selectedGroup?.let { group ->
+                accounts.filter { it.group == group }.map { it.email }.toSet()
+            }
+            val filtered = remember(messages, selected, query, unreadOnly, staleOnly, staleAccounts, selectedGroup, accounts) {
+                InboxLogic.filter(messages, selected, query, unreadOnly, staleOnly, staleAccounts, includedAccounts)
             }
             LazyColumn(Modifier.weight(1f)) {
                 if (filtered.isEmpty()) item { Text(InboxLogic.emptyMessage(unreadOnly, query, staleOnly), modifier = Modifier.padding(16.dp)) }
@@ -303,10 +328,12 @@ private fun Shelf(vault: Vault) {
                         }
                         items(visibleAccounts, key = { it.email }) { a ->
                             ListItem(headlineContent = { Text(a.label) }, supportingContent = {
-                                Text(a.email + "\n" + InboxLogic.accountRefreshStatus(a.email, messages, lastRefreshAt, staleAccounts))
+                                Text(a.email + (if (a.group.isNotBlank()) "\n" + a.group else "") +
+                                    "\n" + InboxLogic.accountRefreshStatus(a.email, messages, lastRefreshAt, staleAccounts))
                             },
                                 trailingContent = {
                                     Row {
+                                        TextButton(onClick = { groupAccount = a; manage = false }) { Text("Group") }
                                         TextButton(onClick = { rename = a; manage = false }) { Text("Rename") }
                                         TextButton(onClick = { remove = a; manage = false }) { Text("Remove") }
                                     }
@@ -375,5 +402,46 @@ private fun Shelf(vault: Vault) {
                 }
             }) { Text("Remove") } },
             dismissButton = { TextButton(enabled = !busy, onClick = { remove = null }) { Text("Cancel") } })
+    }
+    groupAccount?.let { account ->
+        var group by remember(account.email) { mutableStateOf(account.group) }
+        var error by remember(account.email) { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { if (!busy) groupAccount = null },
+            title = { Text("Set account group") },
+            text = {
+                Column {
+                    Text(account.email, style = MaterialTheme.typography.labelMedium)
+                    OutlinedTextField(
+                        value = group,
+                        onValueChange = { group = it },
+                        label = { Text("Group (optional)") },
+                        supportingText = { Text("For example: Work or Personal. Leave blank to clear.") },
+                        singleLine = true,
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = { TextButton(enabled = !busy, onClick = {
+                busy = true
+                error = ""
+                scope.launch {
+                    try {
+                        accounts = withContext(Dispatchers.IO) {
+                            vault.updateGroup(account.email, group)
+                            vault.accounts()
+                        }
+                        if (selectedGroup != null && accounts.none { it.group == selectedGroup }) {
+                            selectedGroup = null
+                        }
+                        status = "Account group updated."
+                        groupAccount = null
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { error = "Could not update account group. Credentials were kept." }
+                    finally { busy = false }
+                }
+            }) { Text("Save") } },
+            dismissButton = { TextButton(enabled = !busy, onClick = { groupAccount = null }) { Text("Cancel") } })
     }
 }
