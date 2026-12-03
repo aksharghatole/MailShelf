@@ -49,6 +49,7 @@ private fun Shelf(vault: Vault) {
     var vaultReady by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var unreadOnly by remember { mutableStateOf(false) }
+    var staleOnly by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf<String?>(null) }
     var add by remember { mutableStateOf(false) }
     var manage by remember { mutableStateOf(false) }
@@ -180,6 +181,8 @@ private fun Shelf(vault: Vault) {
             Row {
                 Checkbox(checked = unreadOnly, onCheckedChange = { unreadOnly = it })
                 Text("Unread only", modifier = Modifier.clickable { unreadOnly = !unreadOnly })
+                Checkbox(checked = staleOnly, onCheckedChange = { staleOnly = it })
+                Text("Stale only", modifier = Modifier.clickable { staleOnly = !staleOnly })
             }
             TextButton(onClick = { manage = true }, enabled = !busy) {
                 Text("Showing: " + (accounts.find { it.email == selected }?.label ?: "All inboxes"))
@@ -202,11 +205,11 @@ private fun Shelf(vault: Vault) {
             }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(status, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
-            val filtered = remember(messages, selected, query, unreadOnly) {
-                InboxLogic.filter(messages, selected, query, unreadOnly)
+            val filtered = remember(messages, selected, query, unreadOnly, staleOnly, staleAccounts) {
+                InboxLogic.filter(messages, selected, query, unreadOnly, staleOnly, staleAccounts)
             }
             LazyColumn(Modifier.weight(1f)) {
-                if (filtered.isEmpty()) item { Text(InboxLogic.emptyMessage(unreadOnly, query), modifier = Modifier.padding(16.dp)) }
+                if (filtered.isEmpty()) item { Text(InboxLogic.emptyMessage(unreadOnly, query, staleOnly), modifier = Modifier.padding(16.dp)) }
                 items(filtered, key = { it.key }) { m ->
                     ListItem(
                         headlineContent = { Text(InboxLogic.displaySubject(m, m.email in staleAccounts), maxLines = 2) },
