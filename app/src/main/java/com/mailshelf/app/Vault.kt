@@ -57,11 +57,15 @@ class Vault(context: Context) {
     @Synchronized fun put(account: Account, password: String) {
         val old = read()
         val next = JSONArray()
+        var group = account.group.trim()
         for (i in 0 until old.length()) {
             val j = old.getJSONObject(i)
-            if (j.getString("email") != account.email) next.put(j)
+            if (j.getString("email") == account.email) {
+                group = j.optString("group", group)
+            } else next.put(j)
         }
-        next.put(JSONObject().put("email", account.email).put("label", account.label).put("group", account.group.trim()).put("password", password))
+        next.put(JSONObject().put("email", account.email).put("label", account.label)
+            .put("group", group).put("password", password))
         save(next)
     }
     @Synchronized fun updateLabel(email: String, label: String) {
