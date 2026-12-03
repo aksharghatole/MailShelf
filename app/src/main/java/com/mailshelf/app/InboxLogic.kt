@@ -14,6 +14,21 @@ internal object InboxLogic {
     fun accountCountSummary(visible: Int, total: Int): String =
         if (visible == total) "$total ${if (total == 1) "account" else "accounts"}" else "$visible of $total accounts"
 
+    fun accountRefreshStatus(
+        email: String,
+        messages: List<MailItem>,
+        lastRefreshAt: Map<String, Long>,
+        staleAccounts: Set<String>
+    ): String {
+        val count = messages.count { it.email == email }
+        return when {
+            email in staleAccounts && email in lastRefreshAt -> "Refresh failed · showing $count retained messages"
+            email in staleAccounts -> "Refresh failed · no previous messages"
+            email in lastRefreshAt -> "Refreshed · $count messages"
+            else -> "Not refreshed"
+        }
+    }
+
     fun filter(
         messages: List<MailItem>,
         account: String?,
