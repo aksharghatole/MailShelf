@@ -12,7 +12,7 @@ import javax.crypto.spec.GCMParameterSpec
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Account(val email: String, val label: String)
+data class Account(val email: String, val label: String, val group: String = "")
 class Vault(context: Context) {
     private val prefs = context.getSharedPreferences("vault", Context.MODE_PRIVATE)
     private val alias = "mailshelf-vault-v1"
@@ -44,7 +44,7 @@ class Vault(context: Context) {
     }
     @Synchronized fun accounts(): List<Account> {
         val a = read()
-        return (0 until a.length()).map { a.getJSONObject(it).let { j -> Account(j.getString("email"), j.getString("label")) } }
+        return (0 until a.length()).map { a.getJSONObject(it).let { j -> Account(j.getString("email"), j.getString("label"), j.optString("group", "")) } }
     }
     @Synchronized fun password(email: String): String {
         val a = read()
@@ -61,7 +61,7 @@ class Vault(context: Context) {
             val j = old.getJSONObject(i)
             if (j.getString("email") != account.email) next.put(j)
         }
-        next.put(JSONObject().put("email", account.email).put("label", account.label).put("password", password))
+        next.put(JSONObject().put("email", account.email).put("label", account.label).put("group", account.group.trim()).put("password", password))
         save(next)
     }
     @Synchronized fun updateLabel(email: String, label: String) {
@@ -79,6 +79,21 @@ class Vault(context: Context) {
         check(found) { "Account not found" }
         save(next)
     }
+    @Synchronized fun updateGroup(email: String, group: String) {
+        val old = read()
+        val next = JSONArray()
+        var found = false
+        for (i in 0 until old.length()) {
+            val j = old.getJSONObject(i)
+            if (j.getString("email") == email) {
+                next.put(JSONObject(j.toString()).put("group", group.trim()))
+                found = true
+            } else next.put(j)
+        }
+        check(found) { "Account not found" }
+        save(next)
+    }
+
     @Synchronized fun remove(email: String) {
         val old = read()
         val next = JSONArray()
