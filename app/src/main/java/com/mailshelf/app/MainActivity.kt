@@ -54,6 +54,7 @@ private fun Shelf(vault: Vault) {
     var add by remember { mutableStateOf(false) }
     var manage by remember { mutableStateOf(false) }
     var remove by remember { mutableStateOf<Account?>(null) }
+    var rename by remember { mutableStateOf<Account?>(null) }
     var opened by remember { mutableStateOf<MailItem?>(null) }
     var body by remember { mutableStateOf("") }
     var bodyJob by remember { mutableStateOf<Job?>(null) }
@@ -304,13 +305,53 @@ private fun Shelf(vault: Vault) {
                             ListItem(headlineContent = { Text(a.label) }, supportingContent = {
                                 Text(a.email + "\n" + InboxLogic.accountRefreshStatus(a.email, messages, lastRefreshAt, staleAccounts))
                             },
-                                trailingContent = { TextButton(onClick = { remove = a; manage = false }) { Text("Remove") } },
+                                trailingContent = {
+                                    Row {
+                                        TextButton(onClick = { rename = a; manage = false }) { Text("Rename") }
+                                        TextButton(onClick = { remove = a; manage = false }) { Text("Remove") }
+                                    }
+                                },
                                 modifier = Modifier.clickable { selected = a.email; manage = false })
                         }
                     }
                 }
             },
             confirmButton = { TextButton(onClick = { manage = false }) { Text("Close") } })
+    }
+    rename?.let { account ->
+        var label by remember(account.email) { mutableStateOf(account.label) }
+        var error by remember(account.email) { mutableStateOf("") }
+        AlertDialog(onDismissRequest = { if (!busy) rename = null }, title = { Text("Rename account") },
+            text = {
+                Column {
+                    Text(account.email, style = MaterialTheme.typography.labelMedium)
+                    OutlinedTextField(label, { label = it }, label = { Text("Account name") }, singleLine = true,
+                        enabled = !busy, modifier = Modifier.fillMaxWidth())
+                    if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
+                }
+            },
+            confirmButton = { TextButton(enabled = !busy, onClick = {
+                val newLabel = label.trim()
+                if (newLabel.isEmpty()) {
+                    error = "Enter an account name."
+                } else {
+                    busy = true
+                    error = ""
+                    scope.launch {
+                        try {
+                            accounts = withContext(Dispatchers.IO) {
+                                vault.updateLabel(account.email, newLabel)
+                                vault.accounts()
+                            }
+                            status = "Account name updated."
+                            rename = null
+                        } catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { error = "Could not update account name. Existing credentials were kept."; }
+                        finally { busy = false }
+                    }
+                }
+            }) { Text("Save") } },
+            dismissButton = { TextButton(enabled = !busy, onClick = { rename = null }) { Text("Cancel") } })
     }
     remove?.let { a ->
         AlertDialog(onDismissRequest = { if (!busy) remove = null }, title = { Text("Remove account?") },
