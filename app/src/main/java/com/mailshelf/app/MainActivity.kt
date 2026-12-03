@@ -208,7 +208,7 @@ private fun Shelf(vault: Vault) {
                 }
             }
             TextButton(onClick = { manage = true }, enabled = !busy) {
-                Text("Showing: " + (accounts.find { it.email == selected }?.label ?: "All inboxes"))
+                Text("Showing: " + (accounts.find { it.email == selected }?.label ?: selectedGroup ?: "All inboxes"))
             }
             selected?.let { account ->
                 val loaded = messages.count { it.email == account }
@@ -322,7 +322,7 @@ private fun Shelf(vault: Vault) {
                     Text(InboxLogic.accountCountSummary(visibleAccounts.size, accounts.size),
                         style = MaterialTheme.typography.labelSmall)
                     LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                        item { TextButton(onClick = { selected = null; manage = false }) { Text("All inboxes") } }
+                        item { TextButton(onClick = { selected = null; selectedGroup = null; manage = false }) { Text("All inboxes") } }
                         if (visibleAccounts.isEmpty()) {
                             item { Text("No accounts match your search.", modifier = Modifier.padding(12.dp)) }
                         }
@@ -338,7 +338,7 @@ private fun Shelf(vault: Vault) {
                                         TextButton(onClick = { remove = a; manage = false }) { Text("Remove") }
                                     }
                                 },
-                                modifier = Modifier.clickable { selected = a.email; manage = false })
+                                modifier = Modifier.clickable { selected = a.email; selectedGroup = null; manage = false })
                         }
                     }
                 }
