@@ -301,7 +301,9 @@ private fun Shelf(vault: Vault) {
                             item { Text("No accounts match your search.", modifier = Modifier.padding(12.dp)) }
                         }
                         items(visibleAccounts, key = { it.email }) { a ->
-                            ListItem(headlineContent = { Text(a.label) }, supportingContent = { Text(a.email) },
+                            ListItem(headlineContent = { Text(a.label) }, supportingContent = {
+                                Text(a.email + "\n" + InboxLogic.accountRefreshStatus(a.email, messages, lastRefreshAt, staleAccounts))
+                            },
                                 trailingContent = { TextButton(onClick = { remove = a; manage = false }) { Text("Remove") } },
                                 modifier = Modifier.clickable { selected = a.email; manage = false })
                         }
@@ -320,6 +322,7 @@ private fun Shelf(vault: Vault) {
                         accounts = withContext(Dispatchers.IO) { vault.remove(a.email); vault.accounts() }
                         messages = messages.filterNot { it.email == a.email }
                         staleAccounts = staleAccounts - a.email
+                        lastRefreshAt = lastRefreshAt - a.email
                         failedAccounts = failedAccounts - a.email
                         exhausted = exhausted - a.email
                         if (selected == a.email) selected = null
