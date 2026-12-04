@@ -166,11 +166,19 @@ private fun Shelf(vault: Vault) {
                 OutlinedButton(onClick = { manage = true }, enabled = vaultReady && !busy) { Text("Accounts") }
                 TextButton(onClick = { refresh() }, enabled = vaultReady && !busy) { Text("Refresh") }
             }
-            if (selected != null || failedAccounts.isNotEmpty()) {
+            if (selected != null || selectedGroup != null || failedAccounts.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     selected?.let { account ->
                         TextButton(onClick = { refresh(setOf(account)) }, enabled = vaultReady && !busy) {
                             Text("Refresh selected")
+                        }
+                    }
+                    selectedGroup?.let { group ->
+                        TextButton(
+                            onClick = { refresh(InboxLogic.accountsInGroup(accounts, group)) },
+                            enabled = vaultReady && !busy
+                        ) {
+                            Text("Refresh group")
                         }
                     }
                     if (failedAccounts.isNotEmpty()) {
@@ -229,7 +237,7 @@ private fun Shelf(vault: Vault) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(status, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
             val includedAccounts = selectedGroup?.let { group ->
-                accounts.filter { it.group == group }.map { it.email }.toSet()
+                InboxLogic.accountsInGroup(accounts, group)
             }
             val filtered = remember(messages, selected, query, unreadOnly, staleOnly, staleAccounts, selectedGroup, accounts) {
                 InboxLogic.filter(messages, selected, query, unreadOnly, staleOnly, staleAccounts, includedAccounts)
