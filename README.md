@@ -5,7 +5,7 @@ Local-first Android inbox reader for Gmail. Connect accounts independently of An
 ## Features (0.1)
 - Gmail IMAP over TLS, using an eligible Google app password (not your normal password).
 - Android Keystore AES-GCM encrypted account credentials; Android backup disabled.
-- Read-only inboxes, unified recent-message list, editable local account labels, account filter and local subject/sender search.
+- Read-only inboxes, unified recent-message list, editable local account labels, account filter and local subject/sender search. Optional local account groups filter the inbox without changing email or account order.
 - Select an account after refresh and tap **Load older** to fetch 20 more inbox headers at a time, up to 200 loaded per account per session. A full refresh resets loaded history; **Refresh selected** refreshes just the selected account without resetting other accounts' history.
 - If a refresh fails, already loaded headers for that account are retained and marked stale. Use **Retry failed** to retry only accounts that failed; a successful empty inbox is still a successful refresh.
 - Message text fetched on demand; no persistent mail cache, no attachment downloads.

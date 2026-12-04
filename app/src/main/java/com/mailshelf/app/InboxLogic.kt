@@ -36,11 +36,13 @@ internal object InboxLogic {
         query: String,
         unreadOnly: Boolean = false,
         staleOnly: Boolean = false,
-        staleAccounts: Set<String> = emptySet()
+        staleAccounts: Set<String> = emptySet(),
+        includedAccounts: Set<String>? = null
     ): List<MailItem> {
         val needle = query.trim()
         return messages.filter { item ->
             (account == null || item.email == account) &&
+                (includedAccounts == null || item.email in includedAccounts) &&
                 (!unreadOnly || item.unread) &&
                 (!staleOnly || item.email in staleAccounts) &&
                 (item.sender.contains(needle, ignoreCase = true) ||
