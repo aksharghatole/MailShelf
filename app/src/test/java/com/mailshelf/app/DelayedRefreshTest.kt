@@ -48,4 +48,10 @@ class DelayedRefreshTest {
             assertEquals(setOf(retained.email), InboxLogic.mergeFailedAccounts(emptySet(), outcomes))
         }
     }
+    @Test fun olderPageRejectsNonPositiveIdentifiers() {
+        val anchor = retained.copy(uid = 50)
+        val valid = anchor.copy(uid = 40)
+        assertEquals(listOf(valid), InboxLogic.olderPage(anchor, listOf(valid, anchor.copy(uid = 0), anchor.copy(uid = -1)), 20))
+        assertTrue(InboxLogic.olderPage(anchor.copy(validity = 0), listOf(valid.copy(validity = 0)), 20).isEmpty())
+    }
 }
