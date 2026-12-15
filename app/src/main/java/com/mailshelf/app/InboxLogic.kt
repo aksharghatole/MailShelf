@@ -85,6 +85,12 @@ internal object InboxLogic {
     fun merge(existing: List<MailItem>, older: List<MailItem>): List<MailItem> =
         (existing + older).distinctBy { it.key }.sortedByDescending { it.time }
 
+    /** Discard responses for accounts no longer present when a batch completes. */
+    fun activeRefreshOutcomes(
+        outcomes: Map<String, List<MailItem>?>,
+        activeEmails: Set<String>
+    ): Map<String, List<MailItem>?> = outcomes.filterKeys { it in activeEmails }
+
     /** Replace only accounts that refreshed successfully; null means keep their stale headers. */
     fun mergeRefresh(existing: List<MailItem>, outcomes: Map<String, List<MailItem>?>): List<MailItem> {
         val retained = existing.filter { item ->
