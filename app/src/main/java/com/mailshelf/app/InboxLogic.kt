@@ -87,7 +87,7 @@ internal object InboxLogic {
 
     /** Accept only older headers from the requested mailbox and UID epoch. */
     fun olderPage(anchor: MailItem, page: List<MailItem>, limit: Int): List<MailItem> =
-        page.filter { it.email == anchor.email && it.validity == anchor.validity && it.uid < anchor.uid }
+        page.filter { it.email == anchor.email && it.validity == anchor.validity && it.validity > 0 && it.uid > 0 && it.uid < anchor.uid }
             .distinctBy { it.key }.sortedByDescending { it.uid }.take(limit.coerceAtLeast(0))
 
     /** Discard responses for accounts no longer present when a batch completes. */
