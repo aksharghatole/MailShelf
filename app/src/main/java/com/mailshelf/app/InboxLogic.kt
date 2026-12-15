@@ -94,7 +94,14 @@ internal object InboxLogic {
     fun activeRefreshOutcomes(
         outcomes: Map<String, List<MailItem>?>,
         activeEmails: Set<String>
-    ): Map<String, List<MailItem>?> = outcomes.filterKeys { it in activeEmails }
+    ): Map<String, List<MailItem>?> = outcomes.filterKeys { it in activeEmails }.mapValues { (email, page) ->
+        page?.takeIf { headers ->
+            headers.size <= PAGE_SIZE &&
+                headers.all { it.email == email && it.uid > 0 && it.validity > 0 } &&
+                headers.map { it.validity }.distinct().size <= 1 &&
+                headers.distinctBy { it.key }.size == headers.size
+        }
+    }
 
     /** Replace only accounts that refreshed successfully; null means keep their stale headers. */
     fun mergeRefresh(existing: List<MailItem>, outcomes: Map<String, List<MailItem>?>): List<MailItem> {
