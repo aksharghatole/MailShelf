@@ -109,7 +109,7 @@ private fun Shelf(vault: Vault) {
         }
     }
     fun loadOlder(account: String) {
-        if (busy || !vaultReady || account in exhausted) return
+        if (busy || !vaultReady || account in exhausted || accounts.none { it.email == account }) return
         val anchor = InboxLogic.oldest(messages, account) ?: return
         val limit = InboxLogic.remainingCapacity(messages, account)
         if (limit == 0) return
@@ -120,6 +120,7 @@ private fun Shelf(vault: Vault) {
                 val page = withContext(Dispatchers.IO) {
                     Gmail.older(anchor, vault.password(account), limit)
                 }
+                if (accounts.none { it.email == account }) return@launch
                 messages = InboxLogic.merge(messages, page)
                 if (page.size < limit) exhausted = exhausted + account
                 status = if (page.isEmpty()) "No older inbox messages." else "Loaded ${page.size} older messages."
@@ -134,15 +135,16 @@ private fun Shelf(vault: Vault) {
         body = ""
     }
     fun openMessage(item: MailItem) {
+        if (accounts.none { it.email == item.email }) return
         bodyJob?.cancel()
         opened = item
         body = "Loading message…"
         bodyJob = scope.launch {
             try {
                 val content = withContext(Dispatchers.IO) { Gmail.body(item, vault.password(item.email)) }
-                if (opened?.key == item.key) body = content
+                if (opened?.key == item.key && accounts.any { it.email == item.email }) body = content
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { if (opened?.key == item.key) body = "Unable to load this message. Refresh and try again." }
+            catch (_: Exception) { if (opened?.key == item.key && accounts.any { it.email == item.email }) body = "Unable to load this message. Refresh and try again." }
         }
     }
     BackHandler(opened != null) { closeMessage() }
@@ -388,6 +390,7 @@ private fun Shelf(vault: Vault) {
                 scope.launch {
                     try {
                         accounts = withContext(Dispatchers.IO) { vault.remove(a.email); vault.accounts() }
+                        if (opened?.email == a.email) closeMessage()
                         messages = messages.filterNot { it.email == a.email }
                         staleAccounts = staleAccounts - a.email
                         lastRefreshAt = lastRefreshAt - a.email
