@@ -91,10 +91,10 @@ private fun Shelf(vault: Vault) {
                     }
                     val accountOutcomes = batch.zip(outcomes).associate { (account, outcome) ->
                         account.email to outcome
-                    }
-                    for ((account, outcome) in batch.zip(outcomes)) {
-                        if (outcome == null) failedInRun.add(account.email)
-                        else lastRefreshAt = lastRefreshAt + (account.email to System.currentTimeMillis())
+                    }.let { InboxLogic.activeRefreshOutcomes(it, accounts.map { account -> account.email }.toSet()) }
+                    for ((email, outcome) in accountOutcomes) {
+                        if (outcome == null) failedInRun.add(email)
+                        else lastRefreshAt = lastRefreshAt + (email to System.currentTimeMillis())
                     }
                     failedAccounts = InboxLogic.mergeFailedAccounts(failedAccounts, accountOutcomes)
                     val refreshedEmails = accountOutcomes.keys
