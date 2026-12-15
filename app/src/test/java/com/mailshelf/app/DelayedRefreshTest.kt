@@ -33,4 +33,11 @@ class DelayedRefreshTest {
         assertEquals(listOf(retained), InboxLogic.filter(merged, null, "", includedAccounts = setOf(retained.email)))
         assertEquals(listOf(removed), InboxLogic.filter(merged, null, "", includedAccounts = setOf(removed.email)))
     }
+    @Test fun olderPageRejectsWrongMailboxEpochAndNewerHeaders() {
+        val anchor = retained.copy(uid = 50)
+        val older = anchor.copy(uid = 40)
+        val page = listOf(older, older, anchor.copy(uid = 30, validity = 99), anchor.copy(uid = 20, email = removed.email), anchor.copy(uid = 51))
+        assertEquals(listOf(older), InboxLogic.olderPage(anchor, page, 20))
+        assertTrue(InboxLogic.olderPage(anchor, page, 0).isEmpty())
+    }
 }

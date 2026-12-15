@@ -121,9 +121,14 @@ private fun Shelf(vault: Vault) {
                     Gmail.older(anchor, vault.password(account), limit)
                 }
                 if (accounts.none { it.email == account }) return@launch
-                messages = InboxLogic.merge(messages, page)
-                if (page.size < limit) exhausted = exhausted + account
-                status = if (page.isEmpty()) "No older inbox messages." else "Loaded ${page.size} older messages."
+                val accepted = InboxLogic.olderPage(anchor, page, limit)
+                if (accepted.size != page.size) {
+                    status = "Unexpected inbox page. Refresh before loading older messages."
+                    return@launch
+                }
+                messages = InboxLogic.merge(messages, accepted)
+                if (accepted.size < limit) exhausted = exhausted + account
+                status = if (accepted.isEmpty()) "No older inbox messages." else "Loaded ${accepted.size} older messages."
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { status = "Could not load older messages. Refresh if the inbox changed." }
             finally { busy = false }
