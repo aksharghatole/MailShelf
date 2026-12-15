@@ -85,6 +85,11 @@ internal object InboxLogic {
     fun merge(existing: List<MailItem>, older: List<MailItem>): List<MailItem> =
         (existing + older).distinctBy { it.key }.sortedByDescending { it.time }
 
+    /** Accept only older headers from the requested mailbox and UID epoch. */
+    fun olderPage(anchor: MailItem, page: List<MailItem>, limit: Int): List<MailItem> =
+        page.filter { it.email == anchor.email && it.validity == anchor.validity && it.uid < anchor.uid }
+            .distinctBy { it.key }.sortedByDescending { it.uid }.take(limit.coerceAtLeast(0))
+
     /** Discard responses for accounts no longer present when a batch completes. */
     fun activeRefreshOutcomes(
         outcomes: Map<String, List<MailItem>?>,
