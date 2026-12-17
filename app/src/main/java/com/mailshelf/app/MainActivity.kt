@@ -408,6 +408,7 @@ private fun Shelf(vault: Vault) {
                         failedAccounts = failedAccounts - a.email
                         exhausted = exhausted - a.email
                         if (selected == a.email) selected = null
+                        selectedGroup = InboxLogic.activeGroup(accounts, selectedGroup)
                         status = "Account removed."
                         remove = null
                     } catch (e: CancellationException) { throw e }
