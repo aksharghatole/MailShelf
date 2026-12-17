@@ -59,4 +59,10 @@ class DelayedRefreshTest {
         assertEquals(setOf("a@example.com", "c@example.com"), InboxLogic.groupEmails(accounts, "Work"))
         assertTrue(InboxLogic.groupEmails(accounts, "Missing").isEmpty())
     }
+    @Test fun removedLastGroupAccountClearsSelection() {
+        val accounts = listOf(Account("a@example.com", "A", "Work"), Account("b@example.com", "B", "Personal"))
+        assertEquals("Work", InboxLogic.activeGroup(accounts, "Work"))
+        assertNull(InboxLogic.activeGroup(accounts.drop(1), "Work"))
+        assertNull(InboxLogic.activeGroup(accounts, null))
+    }
 }
