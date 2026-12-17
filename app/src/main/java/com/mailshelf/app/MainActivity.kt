@@ -76,7 +76,6 @@ private fun Shelf(vault: Vault) {
         val snapshot = if (accountEmails == null) accounts else accounts.filter { it.email in accountEmails }
         if (snapshot.isEmpty()) { status = "Add an account first."; return }
         busy = true
-        exhausted = if (accountEmails == null) emptySet() else exhausted - snapshot.map { it.email }.toSet()
         scope.launch {
             val failedInRun = mutableListOf<String>()
             var completed = 0
@@ -97,6 +96,7 @@ private fun Shelf(vault: Vault) {
                         else lastRefreshAt = lastRefreshAt + (email to System.currentTimeMillis())
                     }
                     failedAccounts = InboxLogic.mergeFailedAccounts(failedAccounts, accountOutcomes)
+                    exhausted = exhausted - accountOutcomes.filterValues { it != null }.keys
                     val refreshedEmails = accountOutcomes.keys
                     staleAccounts = (staleAccounts - refreshedEmails) +
                         accountOutcomes.filterValues { it == null }.keys
@@ -173,11 +173,17 @@ private fun Shelf(vault: Vault) {
                 OutlinedButton(onClick = { manage = true }, enabled = vaultReady && !busy) { Text("Accounts") }
                 TextButton(onClick = { refresh() }, enabled = vaultReady && !busy) { Text("Refresh") }
             }
-            if (selected != null || failedAccounts.isNotEmpty()) {
+            if (selected != null || selectedGroup != null || failedAccounts.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     selected?.let { account ->
                         TextButton(onClick = { refresh(setOf(account)) }, enabled = vaultReady && !busy) {
                             Text("Refresh selected")
+                        }
+                    }
+                    selectedGroup?.let { group ->
+                        val groupEmails = InboxLogic.groupEmails(accounts, group)
+                        TextButton(onClick = { refresh(groupEmails) }, enabled = vaultReady && !busy && groupEmails.isNotEmpty()) {
+                            Text("Refresh group")
                         }
                     }
                     if (failedAccounts.isNotEmpty()) {
@@ -236,7 +242,7 @@ private fun Shelf(vault: Vault) {
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             Text(status, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 8.dp))
             val includedAccounts = selectedGroup?.let { group ->
-                accounts.filter { it.group == group }.map { it.email }.toSet()
+                InboxLogic.groupEmails(accounts, group)
             }
             val filtered = remember(messages, selected, query, unreadOnly, staleOnly, staleAccounts, selectedGroup, accounts) {
                 InboxLogic.filter(messages, selected, query, unreadOnly, staleOnly, staleAccounts, includedAccounts)
