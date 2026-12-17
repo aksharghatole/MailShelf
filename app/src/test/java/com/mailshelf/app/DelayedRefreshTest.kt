@@ -41,7 +41,7 @@ class DelayedRefreshTest {
         assertTrue(InboxLogic.olderPage(anchor, page, 0).isEmpty())
     }
     @Test fun invalidRefreshPreservesExistingHeadersAndMarksFailure() {
-        for (page in listOf(listOf(removed), listOf(retained, retained), listOf(retained, retained.copy(uid = 2, validity = 99)), listOf(retained.copy(uid = 0)))) {
+        for (page in listOf(listOf(removed), listOf(retained, retained), listOf(retained, retained.copy(uid = 2, validity = 99)), listOf(retained.copy(uid = 0)), listOf(retained.copy(uid = 5), retained.copy(uid = 6)))) {
             val outcomes = InboxLogic.activeRefreshOutcomes(mapOf(retained.email to page), setOf(retained.email))
             assertNull(outcomes[retained.email])
             assertEquals(listOf(retained), InboxLogic.mergeRefresh(listOf(retained), outcomes))
