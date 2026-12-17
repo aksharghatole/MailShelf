@@ -11,6 +11,10 @@ internal object InboxLogic {
         }
     }
 
+    /** Restrict a refresh to the accounts in the chosen group. */
+    fun groupEmails(accounts: List<Account>, group: String): Set<String> =
+        accounts.filter { it.group == group }.map { it.email }.toSet()
+
     fun accountCountSummary(visible: Int, total: Int): String =
         if (visible == total) "$total ${if (total == 1) "account" else "accounts"}" else "$visible of $total accounts"
 

@@ -54,4 +54,9 @@ class DelayedRefreshTest {
         assertEquals(listOf(valid), InboxLogic.olderPage(anchor, listOf(valid, anchor.copy(uid = 0), anchor.copy(uid = -1)), 20))
         assertTrue(InboxLogic.olderPage(anchor.copy(validity = 0), listOf(valid.copy(validity = 0)), 20).isEmpty())
     }
+    @Test fun groupRefreshTargetsOnlyMatchingAccounts() {
+        val accounts = listOf(Account("a@example.com", "A", "Work"), Account("b@example.com", "B", "Personal"), Account("c@example.com", "C", "Work"))
+        assertEquals(setOf("a@example.com", "c@example.com"), InboxLogic.groupEmails(accounts, "Work"))
+        assertTrue(InboxLogic.groupEmails(accounts, "Missing").isEmpty())
+    }
 }
