@@ -11,6 +11,9 @@ internal object InboxLogic {
         }
     }
 
+    fun accountsInGroup(accounts: List<Account>, group: String): Set<String> =
+        accounts.asSequence().filter { it.group == group }.map { it.email }.toSet()
+
     fun accountCountSummary(visible: Int, total: Int): String =
         if (visible == total) "$total ${if (total == 1) "account" else "accounts"}" else "$visible of $total accounts"
 
