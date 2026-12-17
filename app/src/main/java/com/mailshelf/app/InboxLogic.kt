@@ -89,6 +89,9 @@ internal object InboxLogic {
     fun remainingCapacity(messages: List<MailItem>, account: String): Int =
         (MAX_LOADED_PER_ACCOUNT - messages.count { it.email == account }).coerceIn(0, PAGE_SIZE)
 
+    fun canLoadOlder(messages: List<MailItem>, account: String, exhausted: Set<String>, stale: Set<String>): Boolean =
+        account !in exhausted && account !in stale && oldest(messages, account) != null && remainingCapacity(messages, account) > 0
+
     fun merge(existing: List<MailItem>, older: List<MailItem>): List<MailItem> =
         (existing + older).distinctBy { it.key }.sortedByDescending { it.time }
 
