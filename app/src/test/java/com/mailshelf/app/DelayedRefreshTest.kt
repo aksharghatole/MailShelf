@@ -65,4 +65,11 @@ class DelayedRefreshTest {
         assertNull(InboxLogic.activeGroup(accounts.drop(1), "Work"))
         assertNull(InboxLogic.activeGroup(accounts, null))
     }
+    @Test fun staleInboxCannotLoadOlderUntilRefreshSucceeds() {
+        val messages = listOf(retained)
+        assertFalse(InboxLogic.canLoadOlder(messages, retained.email, emptySet(), setOf(retained.email)))
+        assertTrue(InboxLogic.canLoadOlder(messages, retained.email, emptySet(), emptySet()))
+        assertFalse(InboxLogic.canLoadOlder(messages, retained.email, setOf(retained.email), emptySet()))
+        assertFalse(InboxLogic.canLoadOlder(emptyList(), retained.email, emptySet(), emptySet()))
+    }
 }

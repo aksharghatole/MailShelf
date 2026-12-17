@@ -109,7 +109,7 @@ private fun Shelf(vault: Vault) {
         }
     }
     fun loadOlder(account: String) {
-        if (busy || !vaultReady || account in exhausted || accounts.none { it.email == account }) return
+        if (busy || !vaultReady || accounts.none { it.email == account } || !InboxLogic.canLoadOlder(messages, account, exhausted, staleAccounts)) return
         val anchor = InboxLogic.oldest(messages, account) ?: return
         val limit = InboxLogic.remainingCapacity(messages, account)
         if (limit == 0) return
@@ -225,13 +225,13 @@ private fun Shelf(vault: Vault) {
             }
             selected?.let { account ->
                 val loaded = messages.count { it.email == account }
-                val canLoad = loaded > 0 && account !in exhausted &&
-                    InboxLogic.remainingCapacity(messages, account) > 0
+                val canLoad = InboxLogic.canLoadOlder(messages, account, exhausted, staleAccounts)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("$loaded loaded", modifier = Modifier.align(androidx.compose.ui.Alignment.CenterVertically),
                         style = MaterialTheme.typography.labelMedium)
                     TextButton(onClick = { loadOlder(account) }, enabled = !busy && canLoad) {
                         Text(when {
+                            account in staleAccounts -> "Refresh before loading older"
                             account in exhausted -> "End of inbox"
                             loaded >= InboxLogic.MAX_LOADED_PER_ACCOUNT -> "Session limit reached"
                             else -> "Load older"
