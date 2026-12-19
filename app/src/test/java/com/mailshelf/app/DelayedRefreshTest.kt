@@ -57,6 +57,18 @@ class DelayedRefreshTest {
         assertEquals(page, InboxLogic.mergeRefresh(listOf(retained), outcomes))
         assertTrue(InboxLogic.mergeFailedAccounts(setOf(retained.email), outcomes).isEmpty())
     }
+    @Test fun malformedOlderSnapshotIsNotEndOfInbox() {
+        val anchor = retained.copy(uid = 50)
+        val first = anchor.copy(uid = 30)
+        val second = anchor.copy(uid = 40)
+        assertEquals(listOf(second, first), InboxLogic.validatedOlderPage(anchor, listOf(first, second), 20))
+        assertEquals(emptyList<MailItem>(), InboxLogic.validatedOlderPage(anchor, emptyList(), 20))
+        for (page in listOf(listOf(second, first), listOf(first, first), listOf(first, anchor), listOf(first, second.copy(validity = 99)), listOf(first, second.copy(email = removed.email)))) {
+            assertNull(InboxLogic.validatedOlderPage(anchor, page, 20))
+        }
+        assertNull(InboxLogic.validatedOlderPage(anchor, listOf(first, second), 1))
+        assertNull(InboxLogic.validatedOlderPage(anchor.copy(validity = 0), emptyList(), 20))
+    }
     @Test fun olderPageRejectsNonPositiveIdentifiers() {
         val anchor = retained.copy(uid = 50)
         val valid = anchor.copy(uid = 40)
