@@ -109,7 +109,9 @@ internal object InboxLogic {
             headers.size <= PAGE_SIZE &&
                 headers.all { it.email == email && it.uid > 0 && it.validity > 0 } &&
                 headers.map { it.validity }.distinct().size <= 1 &&
-                headers.distinctBy { it.key }.size == headers.size
+                headers.distinctBy { it.key }.size == headers.size &&
+                // Gmail.fetchRange maps ascending IMAP sequence numbers without reordering.
+                headers.zipWithNext().all { (first, second) -> first.uid < second.uid }
         }
     }
 
