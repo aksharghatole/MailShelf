@@ -41,12 +41,21 @@ class DelayedRefreshTest {
         assertTrue(InboxLogic.olderPage(anchor, page, 0).isEmpty())
     }
     @Test fun invalidRefreshPreservesExistingHeadersAndMarksFailure() {
-        for (page in listOf(listOf(removed), listOf(retained, retained), listOf(retained, retained.copy(uid = 2, validity = 99)), listOf(retained.copy(uid = 0)), listOf(retained.copy(uid = 5), retained.copy(uid = 6)))) {
+        for (page in listOf(listOf(removed), listOf(retained, retained), listOf(retained, retained.copy(uid = 2, validity = 99)), listOf(retained.copy(uid = 0)), listOf(retained.copy(uid = 6), retained.copy(uid = 5)), listOf(retained.copy(uid = 5), retained.copy(uid = 7), retained.copy(uid = 6)))) {
             val outcomes = InboxLogic.activeRefreshOutcomes(mapOf(retained.email to page), setOf(retained.email))
             assertNull(outcomes[retained.email])
             assertEquals(listOf(retained), InboxLogic.mergeRefresh(listOf(retained), outcomes))
             assertEquals(setOf(retained.email), InboxLogic.mergeFailedAccounts(emptySet(), outcomes))
         }
+    }
+    @Test fun ascendingGmailRefreshReplacesRetainedHeadersAndClearsFailure() {
+        val first = retained.copy(uid = 5, time = 30)
+        val second = retained.copy(uid = 6, time = 20)
+        val page = listOf(first, second)
+        val outcomes = InboxLogic.activeRefreshOutcomes(mapOf(retained.email to page), setOf(retained.email))
+        assertEquals(page, outcomes[retained.email])
+        assertEquals(page, InboxLogic.mergeRefresh(listOf(retained), outcomes))
+        assertTrue(InboxLogic.mergeFailedAccounts(setOf(retained.email), outcomes).isEmpty())
     }
     @Test fun olderPageRejectsNonPositiveIdentifiers() {
         val anchor = retained.copy(uid = 50)
