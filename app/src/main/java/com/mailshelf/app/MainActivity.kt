@@ -121,8 +121,9 @@ private fun Shelf(vault: Vault) {
                     Gmail.older(anchor, vault.password(account), limit)
                 }
                 if (accounts.none { it.email == account }) return@launch
-                val accepted = InboxLogic.olderPage(anchor, page, limit)
-                if (accepted.size != page.size) {
+                val accepted = InboxLogic.validatedOlderPage(anchor, page, limit)
+                if (accepted == null) {
+                    staleAccounts = staleAccounts + account
                     status = "Unexpected inbox page. Refresh before loading older messages."
                     return@launch
                 }

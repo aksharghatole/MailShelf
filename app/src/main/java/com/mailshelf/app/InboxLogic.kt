@@ -100,6 +100,14 @@ internal object InboxLogic {
         page.filter { it.email == anchor.email && it.validity == anchor.validity && it.validity > 0 && it.uid > 0 && it.uid < anchor.uid }
             .distinctBy { it.key }.sortedByDescending { it.uid }.take(limit.coerceAtLeast(0))
 
+    /** Treat an inconsistent earlier page as a failed snapshot, never end-of-inbox. */
+    fun validatedOlderPage(anchor: MailItem, page: List<MailItem>, limit: Int): List<MailItem>? {
+        if (limit !in 1..PAGE_SIZE || anchor.uid <= 0 || anchor.validity <= 0 || page.size > limit) return null
+        if (!page.zipWithNext().all { (first, second) -> first.uid < second.uid }) return null
+        val accepted = olderPage(anchor, page, limit)
+        return accepted.takeIf { it.size == page.size }
+    }
+
     /** Discard responses for accounts no longer present when a batch completes. */
     fun activeRefreshOutcomes(
         outcomes: Map<String, List<MailItem>?>,
