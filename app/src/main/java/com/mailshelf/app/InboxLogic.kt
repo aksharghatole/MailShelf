@@ -123,7 +123,8 @@ internal object InboxLogic {
         requestGenerations: Map<String, Long> = emptyMap(),
         currentGenerations: Map<String, Long> = requestGenerations
     ): Map<String, List<MailItem>?> = outcomes.filterKeys { email ->
-        email in activeEmails && (requestGenerations.isEmpty() || requestGenerations[email] == currentGenerations[email])
+        email in activeEmails && (requestGenerations.isEmpty() ||
+            (requestGenerations[email] != null && requestGenerations[email] == currentGenerations[email]))
     }.mapValues { (email, page) ->
         page?.takeIf { headers ->
             headers.size <= PAGE_SIZE &&
