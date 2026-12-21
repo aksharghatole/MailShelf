@@ -39,6 +39,8 @@ class MainActivity : ComponentActivity() {
 private fun Shelf(vault: Vault) {
     val scope = rememberCoroutineScope()
     var accounts by remember { mutableStateOf(emptyList<Account>()) }
+    // A removed/re-added address is a new account incarnation; reject its old in-flight results.
+    var accountGenerations by remember { mutableStateOf(emptyMap<String, Long>()) }
     var messages by remember { mutableStateOf(emptyList<MailItem>()) }
     var staleAccounts by remember { mutableStateOf(emptySet<String>()) }
     var lastRefreshAt by remember { mutableStateOf(emptyMap<String, Long>()) }
@@ -74,6 +76,7 @@ private fun Shelf(vault: Vault) {
     fun refresh(accountEmails: Set<String>? = null) {
         if (busy || !vaultReady) return
         val snapshot = if (accountEmails == null) accounts else accounts.filter { it.email in accountEmails }
+        val requestGenerations = snapshot.associate { it.email to (accountGenerations[it.email] ?: 0L) }
         if (snapshot.isEmpty()) { status = "Add an account first."; return }
         busy = true
         scope.launch {
@@ -90,7 +93,14 @@ private fun Shelf(vault: Vault) {
                     }
                     val accountOutcomes = batch.zip(outcomes).associate { (account, outcome) ->
                         account.email to outcome
-                    }.let { InboxLogic.activeRefreshOutcomes(it, accounts.map { account -> account.email }.toSet()) }
+                    }.let {
+                        InboxLogic.activeRefreshOutcomes(
+                            it,
+                            accounts.map { account -> account.email }.toSet(),
+                            requestGenerations,
+                            accountGenerations
+                        )
+                    }
                     for ((email, outcome) in accountOutcomes) {
                         if (outcome == null) failedInRun.add(email)
                         else lastRefreshAt = lastRefreshAt + (email to System.currentTimeMillis())
@@ -307,6 +317,7 @@ private fun Shelf(vault: Vault) {
                                     vault.put(a, secret)
                                     vault.accounts()
                                 }
+                                accountGenerations = accountGenerations + (a.email to ((accountGenerations[a.email] ?: 0L) + 1L))
                                 password = ""
                                 add = false
                                 status = "Account connected. Tap Refresh."
@@ -402,6 +413,7 @@ private fun Shelf(vault: Vault) {
                 scope.launch {
                     try {
                         accounts = withContext(Dispatchers.IO) { vault.remove(a.email); vault.accounts() }
+                        accountGenerations = accountGenerations + (a.email to ((accountGenerations[a.email] ?: 0L) + 1L))
                         if (opened?.email == a.email) closeMessage()
                         messages = messages.filterNot { it.email == a.email }
                         staleAccounts = staleAccounts - a.email
