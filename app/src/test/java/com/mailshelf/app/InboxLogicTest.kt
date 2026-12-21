@@ -20,6 +20,24 @@ class InboxLogicTest {
         ))
     }
 
+    @Test fun refreshOutcomesMustBelongToTheRequestSnapshot() {
+        val requested = mapOf("one@example.com" to 4L)
+        val outcomes = mapOf(
+            "one@example.com" to listOf(first),
+            "unrequested@example.com" to listOf(second),
+        )
+
+        assertEquals(
+            mapOf("one@example.com" to listOf(first)),
+            InboxLogic.activeRefreshOutcomes(
+                outcomes,
+                setOf("one@example.com", "unrequested@example.com"),
+                requested,
+                requested,
+            ),
+        )
+    }
+
     @Test fun accountSearchMatchesLabelsAndAddressesIgnoringCase() {
         val accounts = listOf(Account("work@example.com", "Work"), Account("personal@example.com", "Personal Gmail"))
         assertEquals(accounts, InboxLogic.filterAccounts(accounts, "  "))
