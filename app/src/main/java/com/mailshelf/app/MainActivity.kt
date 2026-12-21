@@ -368,6 +368,9 @@ private fun Shelf(vault: Vault) {
                             },
                                 trailingContent = {
                                     Row {
+                                        TextButton(onClick = { manage = false; refresh(setOf(a.email)) }, enabled = !busy && vaultReady) {
+                                            Text(if (a.email in staleAccounts) "Retry" else "Refresh")
+                                        }
                                         TextButton(onClick = { groupAccount = a; manage = false }) { Text("Group") }
                                         TextButton(onClick = { rename = a; manage = false }) { Text("Rename") }
                                         TextButton(onClick = { remove = a; manage = false }) { Text("Remove") }
