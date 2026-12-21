@@ -121,6 +121,7 @@ private fun Shelf(vault: Vault) {
     fun loadOlder(account: String) {
         if (busy || !vaultReady || accounts.none { it.email == account } || !InboxLogic.canLoadOlder(messages, account, exhausted, staleAccounts)) return
         val anchor = InboxLogic.oldest(messages, account) ?: return
+        val requestGeneration = accountGenerations[account] ?: 0L
         val limit = InboxLogic.remainingCapacity(messages, account)
         if (limit == 0) return
         busy = true
@@ -130,7 +131,9 @@ private fun Shelf(vault: Vault) {
                 val page = withContext(Dispatchers.IO) {
                     Gmail.older(anchor, vault.password(account), limit)
                 }
-                if (accounts.none { it.email == account }) return@launch
+                if (!InboxLogic.isCurrentAccountIncarnation(
+                        account, requestGeneration, accounts.map { it.email }.toSet(), accountGenerations
+                    )) return@launch
                 val accepted = InboxLogic.validatedOlderPage(anchor, page, limit)
                 if (accepted == null) {
                     staleAccounts = staleAccounts + account
@@ -152,15 +155,22 @@ private fun Shelf(vault: Vault) {
     }
     fun openMessage(item: MailItem) {
         if (accounts.none { it.email == item.email }) return
+        val requestGeneration = accountGenerations[item.email] ?: 0L
         bodyJob?.cancel()
         opened = item
         body = "Loading message…"
         bodyJob = scope.launch {
             try {
                 val content = withContext(Dispatchers.IO) { Gmail.body(item, vault.password(item.email)) }
-                if (opened?.key == item.key && accounts.any { it.email == item.email }) body = content
+                if (opened?.key == item.key && InboxLogic.isCurrentAccountIncarnation(
+                        item.email, requestGeneration, accounts.map { it.email }.toSet(), accountGenerations
+                    )) body = content
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { if (opened?.key == item.key && accounts.any { it.email == item.email }) body = "Unable to load this message. Refresh and try again." }
+            catch (_: Exception) {
+                if (opened?.key == item.key && InboxLogic.isCurrentAccountIncarnation(
+                        item.email, requestGeneration, accounts.map { it.email }.toSet(), accountGenerations
+                    )) body = "Unable to load this message. Refresh and try again."
+            }
         }
     }
     BackHandler(opened != null) { closeMessage() }
