@@ -4,6 +4,22 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class InboxLogicTest {
+    @Test fun delayedWorkIsRejectedAfterRemovalOrReAddButAcceptedForSameIncarnation() {
+        val active = setOf("one@example.com")
+        assertTrue(InboxLogic.isCurrentAccountIncarnation(
+            "one@example.com", 4L, active, mapOf("one@example.com" to 4L)
+        ))
+        assertFalse(InboxLogic.isCurrentAccountIncarnation(
+            "one@example.com", 3L, active, mapOf("one@example.com" to 4L)
+        ))
+        assertFalse(InboxLogic.isCurrentAccountIncarnation(
+            "one@example.com", 4L, emptySet(), mapOf("one@example.com" to 4L)
+        ))
+        assertFalse(InboxLogic.isCurrentAccountIncarnation(
+            "one@example.com", 4L, active, emptyMap()
+        ))
+    }
+
     @Test fun accountSearchMatchesLabelsAndAddressesIgnoringCase() {
         val accounts = listOf(Account("work@example.com", "Work"), Account("personal@example.com", "Personal Gmail"))
         assertEquals(accounts, InboxLogic.filterAccounts(accounts, "  "))
