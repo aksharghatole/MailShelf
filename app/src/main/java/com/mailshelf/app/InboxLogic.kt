@@ -108,11 +108,15 @@ internal object InboxLogic {
         return accepted.takeIf { it.size == page.size }
     }
 
-    /** Discard responses for accounts no longer present when a batch completes. */
+    /** Discard responses for removed accounts and for an earlier incarnation of a re-added address. */
     fun activeRefreshOutcomes(
         outcomes: Map<String, List<MailItem>?>,
-        activeEmails: Set<String>
-    ): Map<String, List<MailItem>?> = outcomes.filterKeys { it in activeEmails }.mapValues { (email, page) ->
+        activeEmails: Set<String>,
+        requestGenerations: Map<String, Long> = emptyMap(),
+        currentGenerations: Map<String, Long> = requestGenerations
+    ): Map<String, List<MailItem>?> = outcomes.filterKeys { email ->
+        email in activeEmails && (requestGenerations.isEmpty() || requestGenerations[email] == currentGenerations[email])
+    }.mapValues { (email, page) ->
         page?.takeIf { headers ->
             headers.size <= PAGE_SIZE &&
                 headers.all { it.email == email && it.uid > 0 && it.validity > 0 } &&
