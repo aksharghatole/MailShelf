@@ -108,6 +108,14 @@ internal object InboxLogic {
         return accepted.takeIf { it.size == page.size }
     }
 
+    /** Reject delayed work unless the address still belongs to the same connected-account incarnation. */
+    fun isCurrentAccountIncarnation(
+        email: String,
+        expectedGeneration: Long,
+        activeEmails: Set<String>,
+        currentGenerations: Map<String, Long>
+    ): Boolean = email in activeEmails && expectedGeneration == (currentGenerations[email] ?: 0L)
+
     /** Discard responses for removed accounts and for an earlier incarnation of a re-added address. */
     fun activeRefreshOutcomes(
         outcomes: Map<String, List<MailItem>?>,
