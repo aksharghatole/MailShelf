@@ -25,6 +25,31 @@ class DelayedRefreshTest {
         assertTrue(InboxLogic.mergeRefresh(listOf(retained), outcomes).isEmpty())
     }
 
+    @Test fun delayedRefreshCannotPopulateAnAddressAfterRemoveAndReadd() {
+        val oldGeneration = mapOf(removed.email to 4L)
+        val newGeneration = mapOf(removed.email to 6L)
+        val outcomes = InboxLogic.activeRefreshOutcomes(
+            mapOf(removed.email to listOf(removed)),
+            setOf(removed.email),
+            oldGeneration,
+            newGeneration
+        )
+        assertTrue(outcomes.isEmpty())
+        assertEquals(emptyList<MailItem>(), InboxLogic.mergeRefresh(emptyList(), outcomes))
+        assertTrue(InboxLogic.mergeFailedAccounts(emptySet(), outcomes).isEmpty())
+    }
+
+    @Test fun refreshForUnchangedAccountGenerationIsAccepted() {
+        val generation = mapOf(retained.email to 2L)
+        val outcomes = InboxLogic.activeRefreshOutcomes(
+            mapOf(retained.email to listOf(retained)),
+            setOf(retained.email),
+            generation,
+            generation
+        )
+        assertEquals(listOf(retained), outcomes[retained.email])
+    }
+
     @Test fun switchingGroupDoesNotRelabelLateHeaders() {
         val outcomes = InboxLogic.activeRefreshOutcomes(
             mapOf(removed.email to listOf(removed)), setOf(removed.email, retained.email)
