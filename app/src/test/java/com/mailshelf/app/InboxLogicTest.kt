@@ -187,4 +187,41 @@ class InboxLogicTest {
         assertNull(InboxLogic.activeGroup(accounts, "  "))
     }
 
+
+    @Test fun refreshReplacesOnlySuccessfulAccountsAndRetainsFailedSnapshots() {
+        val retained = listOf(first, second)
+        val replacement = first.copy(uid = 3, subject = "Updated")
+        val merged = InboxLogic.mergeRefresh(retained, mapOf(first.email to listOf(replacement), second.email to null))
+        assertEquals(listOf(replacement, second), merged)
+    }
+
+    @Test fun successfulEmptyRefreshClearsOnlyThatAccountsHeaders() {
+        assertEquals(listOf(second), InboxLogic.mergeRefresh(messages, mapOf(first.email to emptyList())))
+    }
+
+    @Test fun refreshSnapshotRejectsMixedMailboxEpochsDuplicatesAndOutOfOrderHeaders() {
+        val requested = mapOf(first.email to 7L)
+        val invalidPages = listOf(
+            listOf(first, first.copy(uid = 2, validity = 11)),
+            listOf(first, first),
+            listOf(first.copy(uid = 3), first.copy(uid = 2))
+        )
+        invalidPages.forEach { page ->
+            val accepted = InboxLogic.activeRefreshOutcomes(mapOf(first.email to page), setOf(first.email), requested, requested)
+            assertNull(accepted[first.email])
+        }
+    }
+
+    @Test fun refreshSnapshotRejectsOversizedAndCrossAccountPages() {
+        val requested = mapOf(first.email to 7L)
+        val invalidPages = listOf(
+            (1..InboxLogic.PAGE_SIZE + 1).map { first.copy(uid = it.toLong()) },
+            listOf(first, second)
+        )
+        invalidPages.forEach { page ->
+            val accepted = InboxLogic.activeRefreshOutcomes(mapOf(first.email to page), setOf(first.email, second.email), requested, requested)
+            assertNull(accepted[first.email])
+        }
+    }
+
 }
