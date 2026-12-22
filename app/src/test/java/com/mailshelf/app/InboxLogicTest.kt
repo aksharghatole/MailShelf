@@ -165,4 +165,26 @@ class InboxLogicTest {
         assertTrue(InboxLogic.filter(messages, null, "", includedAccounts = emptySet()).isEmpty())
         assertEquals(messages, InboxLogic.filter(messages, null, "", includedAccounts = null))
     }
+    @Test fun groupRefreshTargetsOnlyMembersAndDeduplicatesAddresses() {
+        val accounts = listOf(
+            Account("work@example.com", "Work", "Work"),
+            Account("personal@example.com", "Personal", "Personal"),
+            Account("second-work@example.com", "Work 2", "Work"),
+            Account("unassigned@example.com", "Unassigned")
+        )
+        assertEquals(
+            setOf("work@example.com", "second-work@example.com"),
+            InboxLogic.groupEmails(accounts, "Work")
+        )
+        assertTrue(InboxLogic.groupEmails(accounts, "Missing").isEmpty())
+    }
+
+    @Test fun activeGroupClearsSelectionWhenItsLastAccountLeaves() {
+        val accounts = listOf(Account("work@example.com", "Work", "Work"))
+        assertEquals("Work", InboxLogic.activeGroup(accounts, "Work"))
+        assertNull(InboxLogic.activeGroup(accounts, "Personal"))
+        assertNull(InboxLogic.activeGroup(emptyList(), "Work"))
+        assertNull(InboxLogic.activeGroup(accounts, "  "))
+    }
+
 }
