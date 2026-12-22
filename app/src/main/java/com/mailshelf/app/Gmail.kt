@@ -82,15 +82,7 @@ object Gmail {
             val charset = runCatching { javax.mail.internet.ContentType(part.contentType).getParameter("charset") }.getOrNull()
             val encoding = runCatching { java.nio.charset.Charset.forName(charset ?: "UTF-8") }.getOrDefault(Charsets.UTF_8)
             return part.inputStream.bufferedReader(encoding).use { reader ->
-                val buffer = CharArray(8192)
-                val out = StringBuilder()
-                while (out.length < 100_000) {
-                    val n = reader.read(buffer, 0, minOf(buffer.size, 100_000 - out.length))
-                    if (n < 0) break
-                    out.append(buffer, 0, n)
-                }
-                if (out.length == 100_000) out.append("\n[Text truncated]")
-                out.toString()
+                readBoundedText(reader, 100_000)
             }
         }
         if (part.isMimeType("multipart/*")) {
@@ -101,4 +93,19 @@ object Gmail {
         }
         return null
     }
+}
+
+
+/** Read at most maxChars plus one probe character to distinguish exact-fit from truncation. */
+internal fun readBoundedText(reader: java.io.Reader, maxChars: Int): String {
+    require(maxChars >= 0)
+    val buffer = CharArray(8192)
+    val out = StringBuilder()
+    while (out.length < maxChars) {
+        val count = reader.read(buffer, 0, minOf(buffer.size, maxChars - out.length))
+        if (count < 0) return out.toString()
+        if (count == 0) continue
+        out.append(buffer, 0, count)
+    }
+    return if (reader.read() < 0) out.toString() else out.append("\n[Text truncated]").toString()
 }
