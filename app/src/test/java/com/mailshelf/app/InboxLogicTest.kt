@@ -4,6 +4,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class InboxLogicTest {
+    @Test fun boundedBodyReaderOnlyMarksContentWhenItActuallyTruncates() {
+        assertEquals("short", readBoundedText("short".reader(), 10))
+        assertEquals("12345", readBoundedText("12345".reader(), 5))
+        assertEquals("12345\n[Text truncated]", readBoundedText("123456".reader(), 5))
+        assertEquals("\n[Text truncated]", readBoundedText("x".reader(), 0))
+    }
+
     @Test fun delayedWorkIsRejectedAfterRemovalOrReAddButAcceptedForSameIncarnation() {
         val active = setOf("one@example.com")
         assertTrue(InboxLogic.isCurrentAccountIncarnation(
