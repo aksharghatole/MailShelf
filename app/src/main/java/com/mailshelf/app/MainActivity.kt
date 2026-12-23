@@ -118,6 +118,9 @@ private fun Shelf(vault: Vault) {
                     status = "Refreshed $completed / ${snapshot.size} accounts${InboxLogic.accountFailureSummary(failedInRun)}"
                 }
                 status = "${messages.size} recent messages${InboxLogic.accountFailureSummary(failedInRun)}"
+            } catch (e: CancellationException) {
+                status = "Refresh cancelled. Completed account results were retained."
+                throw e
             } finally {
                 busy = false
                 refreshJob = null
@@ -200,7 +203,9 @@ private fun Shelf(vault: Vault) {
                 Button(onClick = { add = true }, enabled = vaultReady && !busy) { Text("Add account") }
                 OutlinedButton(onClick = { manage = true }, enabled = vaultReady && !busy) { Text("Accounts") }
                 TextButton(onClick = { refresh() }, enabled = vaultReady && !busy) { Text("Refresh") }
-                if (refreshJob?.isActive == true) {
+            }
+            if (refreshJob?.isActive == true) {
+                Row {
                     TextButton(onClick = {
                         cancellingRefresh = true
                         status = "Cancelling after the current network request…"
