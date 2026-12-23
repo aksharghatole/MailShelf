@@ -45,6 +45,18 @@ class InboxLogicTest {
         )
     }
 
+    @Test fun explicitlyEmptyRefreshSnapshotRejectsEveryOutcome() {
+        val outcomes = mapOf("one@example.com" to listOf(first))
+        assertTrue(
+            InboxLogic.activeRefreshOutcomes(
+                outcomes,
+                setOf("one@example.com"),
+                emptyMap(),
+                emptyMap()
+            ).isEmpty()
+        )
+    }
+
     @Test fun accountSearchMatchesLabelsAndAddressesIgnoringCase() {
         val accounts = listOf(Account("work@example.com", "Work"), Account("personal@example.com", "Personal Gmail"))
         assertEquals(accounts, InboxLogic.filterAccounts(accounts, "  "))
