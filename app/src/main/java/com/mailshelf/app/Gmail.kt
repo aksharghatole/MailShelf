@@ -72,9 +72,20 @@ object Gmail {
         }
     }
     fun body(item: MailItem, password: String): String = inbox(item.email, password) { f ->
-        check(f.uidValidity == item.validity) { "Inbox changed; refresh first." }
-        val m = f.getMessageByUID(item.uid) ?: error("Message no longer available")
-        plain(m, 0) ?: "No plain-text body available. HTML and attachments are not opened in this version."
+        val initialValidity = f.uidValidity
+        check(isCurrentMessageSnapshot(item.validity, initialValidity, item.uid, item.uid, false)) {
+            "Inbox changed; refresh first."
+        }
+        val message = f.getMessageByUID(item.uid) ?: error("Message no longer available")
+        check(isCurrentMessageSnapshot(item.validity, f.uidValidity, item.uid, f.getUID(message), message.isExpunged)) {
+            "Message changed; refresh first."
+        }
+        val content = plain(message, 0)
+            ?: "No plain-text body available. HTML and attachments are not opened in this version."
+        check(isCurrentMessageSnapshot(item.validity, f.uidValidity, item.uid, f.getUID(message), message.isExpunged)) {
+            "Message changed while loading; refresh first."
+        }
+        content
     }
     private fun plain(part: Part, depth: Int): String? {
         if (depth > 8 || Part.ATTACHMENT.equals(part.disposition, ignoreCase = true) || part.fileName != null) return null
