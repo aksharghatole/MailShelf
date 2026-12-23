@@ -231,4 +231,13 @@ class InboxLogicTest {
         }
     }
 
+    @Test fun refreshBatchesBoundConcurrencyWithoutDroppingAccounts() {
+        for (count in listOf(0, 1, 4, 5, 20, 50, 101)) {
+            val accounts = (0 until count).toList()
+            val batches = InboxLogic.refreshBatches(accounts)
+            assertEquals(accounts, batches.flatten())
+            assertTrue(batches.all { it.isNotEmpty() && it.size <= InboxLogic.MAX_CONCURRENT_REFRESHES })
+            assertEquals(if (count == 0) 0 else (count + 3) / 4, batches.size)
+        }
+    }
 }

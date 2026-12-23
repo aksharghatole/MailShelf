@@ -82,6 +82,11 @@ internal object InboxLogic {
 
     const val PAGE_SIZE = 20
     const val MAX_LOADED_PER_ACCOUNT = 200
+    const val MAX_CONCURRENT_REFRESHES = 4
+
+    /** Split refresh work into bounded batches without imposing an account-count limit. */
+    fun <T> refreshBatches(accounts: List<T>): List<List<T>> =
+        accounts.chunked(MAX_CONCURRENT_REFRESHES)
 
     fun oldest(messages: List<MailItem>, account: String): MailItem? =
         messages.filter { it.email == account }.minByOrNull { it.uid }
