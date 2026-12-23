@@ -47,6 +47,8 @@ private fun Shelf(vault: Vault) {
     var failedAccounts by remember { mutableStateOf(emptySet<String>()) }
     var exhausted by remember { mutableStateOf(emptySet<String>()) }
     var busy by remember { mutableStateOf(false) }
+    var refreshJob by remember { mutableStateOf<Job?>(null) }
+    var cancellingRefresh by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("Loading accounts…") }
     var vaultReady by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
@@ -79,7 +81,8 @@ private fun Shelf(vault: Vault) {
         val requestGenerations = snapshot.associate { it.email to (accountGenerations[it.email] ?: 0L) }
         if (snapshot.isEmpty()) { status = "Add an account first."; return }
         busy = true
-        scope.launch {
+        cancellingRefresh = false
+        refreshJob = scope.launch {
             val failedInRun = mutableListOf<String>()
             var completed = 0
             try {
@@ -115,7 +118,11 @@ private fun Shelf(vault: Vault) {
                     status = "Refreshed $completed / ${snapshot.size} accounts${InboxLogic.accountFailureSummary(failedInRun)}"
                 }
                 status = "${messages.size} recent messages${InboxLogic.accountFailureSummary(failedInRun)}"
-            } finally { busy = false }
+            } finally {
+                busy = false
+                refreshJob = null
+                cancellingRefresh = false
+            }
         }
     }
     fun loadOlder(account: String) {
@@ -193,6 +200,15 @@ private fun Shelf(vault: Vault) {
                 Button(onClick = { add = true }, enabled = vaultReady && !busy) { Text("Add account") }
                 OutlinedButton(onClick = { manage = true }, enabled = vaultReady && !busy) { Text("Accounts") }
                 TextButton(onClick = { refresh() }, enabled = vaultReady && !busy) { Text("Refresh") }
+                if (refreshJob?.isActive == true) {
+                    TextButton(onClick = {
+                        cancellingRefresh = true
+                        status = "Cancelling after the current network request…"
+                        refreshJob?.cancel()
+                    }, enabled = !cancellingRefresh) {
+                        Text(if (cancellingRefresh) "Cancelling…" else "Cancel refresh")
+                    }
+                }
             }
             if (selected != null || selectedGroup != null || failedAccounts.isNotEmpty()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
