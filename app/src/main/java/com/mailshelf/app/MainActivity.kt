@@ -83,7 +83,7 @@ private fun Shelf(vault: Vault) {
             val failedInRun = mutableListOf<String>()
             var completed = 0
             try {
-                for (batch in snapshot.chunked(4)) {
+                for (batch in InboxLogic.refreshBatches(snapshot)) {
                     val outcomes = coroutineScope {
                         batch.map { a -> async(Dispatchers.IO) {
                             try { Gmail.recent(a.email, vault.password(a.email)) }
