@@ -63,6 +63,7 @@ class InboxLogicTest {
 
     private val first = MailItem("one@example.com", 1, 10, "Alice", "Verification Code", 20, true)
     private val second = MailItem("two@example.com", 1, 10, "Bob", "Invoice", 10, false)
+    private val third = MailItem("three@example.com", 1, 10, "Carol", "Report", 5, false)
     private val messages = listOf(first, second)
 
     @Test fun accountFailureSummaryNamesFirstThreeAndCountsTheRest() {
@@ -204,6 +205,14 @@ class InboxLogicTest {
 
     @Test fun successfulEmptyRefreshClearsOnlyThatAccountsHeaders() {
         assertEquals(listOf(second), InboxLogic.mergeRefresh(messages, mapOf(first.email to emptyList())))
+    }
+
+    @Test fun cancelledRefreshKeepsAccountsNotReachedAfterTheLastCompletedBatch() {
+        val replacement = first.copy(uid = 3, subject = "Updated")
+        val retained = listOf(first, second, third)
+        // Only the first batch produced outcomes before cancellation; the third account was never attempted.
+        val merged = InboxLogic.mergeRefresh(retained, mapOf(first.email to listOf(replacement), second.email to null))
+        assertEquals(listOf(replacement, second, third), merged)
     }
 
     @Test fun refreshSnapshotRejectsMixedMailboxEpochsDuplicatesAndOutOfOrderHeaders() {
