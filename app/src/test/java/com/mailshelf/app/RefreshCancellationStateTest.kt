@@ -20,9 +20,9 @@ class RefreshCancellationStateTest {
             InboxLogic.mergeRefresh(existing, outcomes),
         )
         assertEquals(
-            setOf(failed.email, "previously-failed@example.com"),
+            setOf(failed.email, notReached.email, "previously-failed@example.com"),
             InboxLogic.mergeFailedAccounts(
-                setOf(failed.email, "later@example.com", "previously-failed@example.com"),
+                setOf(failed.email, notReached.email, "previously-failed@example.com"),
                 outcomes,
             ),
         )
