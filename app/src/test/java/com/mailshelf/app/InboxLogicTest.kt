@@ -33,9 +33,15 @@ class InboxLogicTest {
             "one@example.com" to listOf(first),
             "unrequested@example.com" to listOf(second),
         )
+
         assertEquals(
             mapOf("one@example.com" to listOf(first)),
-            InboxLogic.activeRefreshOutcomes(outcomes, setOf("one@example.com", "unrequested@example.com"), requested, requested),
+            InboxLogic.activeRefreshOutcomes(
+                outcomes,
+                setOf("one@example.com", "unrequested@example.com"),
+                requested,
+                requested,
+            ),
         )
     }
 
@@ -46,6 +52,7 @@ class InboxLogicTest {
         assertEquals(listOf(accounts[1]), InboxLogic.filterAccounts(accounts, "PERSONAL@"))
         assertTrue(InboxLogic.filterAccounts(accounts, "missing").isEmpty())
     }
+
 
     @Test fun accountSearchSummaryShowsFilteredAndTotalCounts() {
         assertEquals("12 accounts", InboxLogic.accountCountSummary(12, 12))
@@ -94,7 +101,10 @@ class InboxLogicTest {
     }
 
     @Test fun staleFilterOnlyShowsHeadersFromFailedAccounts() {
-        assertEquals(listOf(first), InboxLogic.filter(messages, null, "", staleOnly = true, staleAccounts = setOf(first.email)))
+        assertEquals(
+            listOf(first),
+            InboxLogic.filter(messages, null, "", staleOnly = true, staleAccounts = setOf(first.email))
+        )
         assertTrue(InboxLogic.filter(messages, null, "", staleOnly = true).isEmpty())
     }
 
@@ -112,7 +122,10 @@ class InboxLogicTest {
 
     @Test fun retryReplacesOnlyAttemptedAccountFailures() {
         val previous = setOf("failed@example.com", "still-failed@example.com")
-        val afterRetry = InboxLogic.mergeFailedAccounts(previous, mapOf("failed@example.com" to emptyList(), "new-failure@example.com" to null))
+        val afterRetry = InboxLogic.mergeFailedAccounts(
+            previous,
+            mapOf("failed@example.com" to emptyList(), "new-failure@example.com" to null)
+        )
         assertEquals(setOf("still-failed@example.com", "new-failure@example.com"), afterRetry)
     }
 
@@ -126,10 +139,14 @@ class InboxLogicTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun rejectsNegativeMessageCount() { InboxLogic.recentRange(-1) }
+    fun rejectsNegativeMessageCount() {
+        InboxLogic.recentRange(-1)
+    }
 
     @Test(expected = IllegalArgumentException::class)
-    fun rejectsZeroPageSize() { InboxLogic.recentRange(10, 0) }
+    fun rejectsZeroPageSize() {
+        InboxLogic.recentRange(10, 0)
+    }
 
     @Test fun messageIdentityIncludesAccountAndMailboxValidity() {
         assertNotEquals(first.key, second.key)
@@ -137,7 +154,6 @@ class InboxLogicTest {
         assertNotEquals(first.key, first.copy(uid = 2).key)
         assertEquals(first.key, first.copy(unread = false).key)
     }
-
     @Test fun staleEmptyStateExplainsTheActiveFilter() {
         assertEquals("No stale messages to display.", InboxLogic.emptyMessage(false, "", staleOnly = true))
         assertEquals("No stale unread messages match your search.", InboxLogic.emptyMessage(true, "invoice", staleOnly = true))
@@ -157,7 +173,6 @@ class InboxLogicTest {
         assertTrue(InboxLogic.filter(messages, null, "", includedAccounts = emptySet()).isEmpty())
         assertEquals(messages, InboxLogic.filter(messages, null, "", includedAccounts = null))
     }
-
     @Test fun groupRefreshTargetsOnlyMembersAndDeduplicatesAddresses() {
         val accounts = listOf(
             Account("work@example.com", "Work", "Work"),
@@ -165,7 +180,10 @@ class InboxLogicTest {
             Account("second-work@example.com", "Work 2", "Work"),
             Account("unassigned@example.com", "Unassigned")
         )
-        assertEquals(setOf("work@example.com", "second-work@example.com"), InboxLogic.groupEmails(accounts, "Work"))
+        assertEquals(
+            setOf("work@example.com", "second-work@example.com"),
+            InboxLogic.groupEmails(accounts, "Work")
+        )
         assertTrue(InboxLogic.groupEmails(accounts, "Missing").isEmpty())
     }
 
@@ -176,6 +194,7 @@ class InboxLogicTest {
         assertNull(InboxLogic.activeGroup(emptyList(), "Work"))
         assertNull(InboxLogic.activeGroup(accounts, "  "))
     }
+
 
     @Test fun refreshReplacesOnlySuccessfulAccountsAndRetainsFailedSnapshots() {
         val retained = listOf(first, second)
