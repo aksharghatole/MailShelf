@@ -125,10 +125,10 @@ internal object InboxLogic {
     fun activeRefreshOutcomes(
         outcomes: Map<String, List<MailItem>?>,
         activeEmails: Set<String>,
-        requestGenerations: Map<String, Long> = emptyMap(),
-        currentGenerations: Map<String, Long> = requestGenerations
+        requestGenerations: Map<String, Long>? = null,
+        currentGenerations: Map<String, Long> = requestGenerations ?: emptyMap()
     ): Map<String, List<MailItem>?> = outcomes.filterKeys { email ->
-        email in activeEmails && (requestGenerations.isEmpty() ||
+        email in activeEmails && (requestGenerations == null ||
             (requestGenerations[email] != null && requestGenerations[email] == currentGenerations[email]))
     }.mapValues { (email, page) ->
         page?.takeIf { headers ->
