@@ -261,4 +261,15 @@ class InboxLogicTest {
             assertEquals(if (count == 0) 0 else (count + 3) / 4, batches.size)
         }
     }
+    @Test fun staleStatusUsesRetainedHeadersRatherThanRefreshTimestamp() {
+        assertEquals(
+            "Refresh failed · showing 1 retained message",
+            InboxLogic.accountRefreshStatus("one@example.com", listOf(first), emptyMap(), setOf("one@example.com"))
+        )
+        assertEquals(
+            "Refresh failed · no previous messages",
+            InboxLogic.accountRefreshStatus("one@example.com", emptyList(), mapOf("one@example.com" to 100L), setOf("one@example.com"))
+        )
+    }
+
 }
