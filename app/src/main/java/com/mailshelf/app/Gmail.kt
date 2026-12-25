@@ -80,15 +80,16 @@ object Gmail {
         check(isCurrentMessageSnapshot(item.validity, f.uidValidity, item.uid, f.getUID(message), message.isExpunged)) {
             "Message changed; refresh first."
         }
-        val content = plain(message, 0)
+        val content = plainText(message)
             ?: "No plain-text body available. HTML and attachments are not opened in this version."
         check(isCurrentMessageSnapshot(item.validity, f.uidValidity, item.uid, f.getUID(message), message.isExpunged)) {
             "Message changed while loading; refresh first."
         }
         content
     }
-    private fun plain(part: Part, depth: Int): String? {
-        if (depth > 8 || Part.ATTACHMENT.equals(part.disposition, ignoreCase = true) || part.fileName != null) return null
+    private fun plain(part: Part, depth: Int, remaining: IntArray): String? {
+        if (depth > 8 || remaining[0] <= 0 || Part.ATTACHMENT.equals(part.disposition, ignoreCase = true) || part.fileName != null) return null
+        remaining[0]--
         if (part.isMimeType("text/plain")) {
             val charset = runCatching { javax.mail.internet.ContentType(part.contentType).getParameter("charset") }.getOrNull()
             val encoding = runCatching { java.nio.charset.Charset.forName(charset ?: "UTF-8") }.getOrDefault(Charsets.UTF_8)
@@ -99,11 +100,16 @@ object Gmail {
         if (part.isMimeType("multipart/*")) {
             val multipart = part.content as? Multipart ?: return null
             for (i in 0 until minOf(multipart.count, 30)) {
-                plain(multipart.getBodyPart(i), depth + 1)?.let { return it }
+                plain(multipart.getBodyPart(i), depth + 1, remaining)?.let { return it }
             }
         }
         return null
     }
+
+    /** Bound total MIME traversal, not just depth and per-container fan-out. */
+    internal fun plainText(part: Part): String? = plain(part, 0, intArrayOf(MAX_MIME_PARTS))
+
+    private const val MAX_MIME_PARTS = 200
 }
 
 
